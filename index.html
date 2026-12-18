@@ -325,7 +325,7 @@
             transition: width 0.35s ease;
         }
 
-        /* Toolbar Actions (Export, Print, Report Toggle) */
+        /* Toolbar Actions (Export, Print, Report Toggle, WA Template) */
         .toolbar-row {
             display: flex;
             gap: 8px;
@@ -335,9 +335,9 @@
 
         .toolbar-row .btn {
             flex: 1;
-            min-width: 100px;
+            min-width: 84px;
             font-size: 12px;
-            padding: 8px 10px;
+            padding: 8px 9px;
             border-radius: 10px;
         }
 
@@ -773,6 +773,24 @@
             gap: 10px;
         }
 
+        .token-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .token-btn {
+            border: 1px solid var(--border);
+            background: var(--primary-soft);
+            color: var(--primary);
+            padding: 4px 9px;
+            border-radius: 99px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
         /* OCR Status Badge */
         .ocr-status {
             font-size: 12px;
@@ -1080,11 +1098,14 @@
             <button class="btn btn-outline" onclick="toggleReportPanel()">
                 <i class="fa-solid fa-chart-pie" style="color:var(--primary);"></i> રિપોર્ટ
             </button>
+            <button class="btn btn-outline" onclick="openWaTemplateModal()">
+                <i class="fa-brands fa-whatsapp" style="color:var(--success);"></i> WA મેસેજ
+            </button>
             <button class="btn btn-outline" onclick="exportToCSV()">
-                <i class="fa-solid fa-file-excel" style="color:var(--success);"></i> Excel (CSV)
+                <i class="fa-solid fa-file-excel" style="color:var(--success);"></i> CSV
             </button>
             <button class="btn btn-outline" onclick="printReport()">
-                <i class="fa-solid fa-print" style="color:#6366f1;"></i> પ્રિન્ટ / PDF
+                <i class="fa-solid fa-print" style="color:#6366f1;"></i> પ્રિન્ટ
             </button>
         </div>
 
@@ -1160,6 +1181,42 @@
     <button class="fab-add" onclick="openAddModal()">
         <i class="fa-solid fa-plus"></i> લાભાર્થી એડ કરો
     </button>
+
+    <!-- WHATSAPP DEFAULT MESSAGE TEMPLATE MODAL -->
+    <div class="modal-overlay" id="waTemplateModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-brands fa-whatsapp" style="color:var(--success);"></i> WhatsApp ડિફોલ્ટ મેસેજ</div>
+                <button class="close-btn" onclick="closeWaTemplateModal()">&times;</button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">ઓટો-ભરાતા ટૅગ્સ (ક્લિક કરીને ઉમેરો):</label>
+                <div class="token-chips">
+                    <button type="button" class="token-btn" onclick="insertWaToken('{name}')">{name} - નામ</button>
+                    <button type="button" class="token-btn" onclick="insertWaToken('{village}')">{village} - ગામ</button>
+                    <button type="button" class="token-btn" onclick="insertWaToken('{mobile}')">{mobile} - મોબાઈલ</button>
+                    <button type="button" class="token-btn" onclick="insertWaToken('{work}')">{work} - કામ</button>
+                    <button type="button" class="token-btn" onclick="insertWaToken('{status}')">{status} - સ્થિતિ</button>
+                    <button type="button" class="token-btn" onclick="insertWaToken('{lat}')">{lat}</button>
+                    <button type="button" class="token-btn" onclick="insertWaToken('{long}')">{long}</button>
+                </div>
+                <textarea id="waTemplateInput" class="form-control" rows="5" placeholder="અહીં તમારો ડિફોલ્ટ WhatsApp મેસેજ લખો..."></textarea>
+            </div>
+
+            <div class="form-group" style="background:var(--surface-alt); padding:10px; border-radius:10px; border:1px solid var(--border);">
+                <div class="form-label" style="margin-bottom:4px;">પ્રીવ્યૂ (ઉદાહરણ):</div>
+                <div id="waTemplatePreview" style="font-size:13px; white-space:pre-wrap; color:var(--text);"></div>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-outline" style="flex:1;" onclick="resetWaTemplate()">ડિફોલ્ટ રિસેટ</button>
+                <button type="button" class="btn btn-success" style="flex:2;" onclick="saveWaTemplate()">
+                    <i class="fa-solid fa-floppy-disk"></i> મેસેજ સેવ કરો
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ADD / EDIT MODAL -->
     <div class="modal-overlay" id="formModal">
@@ -1263,6 +1320,8 @@
         const LOCAL_STORAGE_KEY = "vbgramg_vichhiya_beneficiaries_v6";
         const UNSYNCED_STORAGE_KEY = "vbgramg_vichhiya_unsynced_v6";
         const THEME_KEY = "vbgramg_theme_mode";
+        const WA_TEMPLATE_KEY = "vbgramg_wa_template";
+        const DEFAULT_WA_TEMPLATE = "નમસ્તે {name} ({village}), VB-G RAM G ({work}) અરજી અંગે માહિતી માટે સંપર્ક કરું છું.";
 
         const VILLAGES = [
             "અજમેર", "અમરાપુર", "આસલપુર", "આંકડીયા", "ઓરી",
@@ -1298,6 +1357,95 @@
         let isSyncingUnsynced = false;
         let retryTimer = null;
         let beneficiaryOcrPromises = {};
+
+        // ==========================================
+        // WHATSAPP DEFAULT MESSAGE TEMPLATE
+        // ==========================================
+        function getWaTemplate() {
+            const saved = localStorage.getItem(WA_TEMPLATE_KEY);
+            return (saved && saved.trim()) ? saved : DEFAULT_WA_TEMPLATE;
+        }
+
+        function buildWhatsAppMessage(b) {
+            const coords = getBeneficiaryProfileLatLong(b);
+            return getWaTemplate()
+                .replaceAll('{name}', b.name || '')
+                .replaceAll('{village}', b.village || '')
+                .replaceAll('{mobile}', b.mobile || '')
+                .replaceAll('{work}', b.work || '')
+                .replaceAll('{status}', b.status || '')
+                .replaceAll('{lat}', coords ? coords.lat : '-')
+                .replaceAll('{long}', coords ? coords.long : '-');
+        }
+
+        function getWhatsAppUrl(b) {
+            const cleanMobile = String(b.mobile || '').replace(/\D/g, '').slice(-10);
+            return `https://wa.me/91${cleanMobile}?text=${encodeURIComponent(buildWhatsAppMessage(b))}`;
+        }
+
+        function openWaTemplateModal() {
+            const input = document.getElementById('waTemplateInput');
+            input.value = getWaTemplate();
+            input.oninput = updateWaTemplatePreview;
+            updateWaTemplatePreview();
+            document.getElementById('waTemplateModal').classList.add('active');
+        }
+
+        function closeWaTemplateModal() {
+            document.getElementById('waTemplateModal').classList.remove('active');
+        }
+
+        function insertWaToken(token) {
+            const input = document.getElementById('waTemplateInput');
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? input.value.length;
+            input.value = input.value.slice(0, start) + token + input.value.slice(end);
+            input.focus();
+            input.setSelectionRange(start + token.length, start + token.length);
+            updateWaTemplatePreview();
+        }
+
+        function updateWaTemplatePreview() {
+            const raw = document.getElementById('waTemplateInput').value || DEFAULT_WA_TEMPLATE;
+            const sample = {
+                name: 'રમેશભાઈ પટેલ',
+                village: 'મોઢુકા',
+                mobile: '9876543210',
+                work: 'આવાસ',
+                status: 'પેન્ડિંગ',
+                lat: '22.045585',
+                long: '71.468840'
+            };
+            const preview = raw
+                .replaceAll('{name}', sample.name)
+                .replaceAll('{village}', sample.village)
+                .replaceAll('{mobile}', sample.mobile)
+                .replaceAll('{work}', sample.work)
+                .replaceAll('{status}', sample.status)
+                .replaceAll('{lat}', sample.lat)
+                .replaceAll('{long}', sample.long);
+            document.getElementById('waTemplatePreview').textContent = preview;
+        }
+
+        function saveWaTemplate() {
+            const val = document.getElementById('waTemplateInput').value.trim();
+            if (!val) {
+                showToast('મેસેજ ખાલી ન રાખશો', 'warning');
+                return;
+            }
+            localStorage.setItem(WA_TEMPLATE_KEY, val);
+            renderList();
+            closeWaTemplateModal();
+            showToast('WhatsApp ડિફોલ્ટ મેસેજ સેવ થયો!', 'success');
+        }
+
+        function resetWaTemplate() {
+            localStorage.removeItem(WA_TEMPLATE_KEY);
+            document.getElementById('waTemplateInput').value = DEFAULT_WA_TEMPLATE;
+            updateWaTemplatePreview();
+            renderList();
+            showToast('ડિફોલ્ટ મેસેજ રિસેટ થયો', 'info');
+        }
 
         // ==========================================
         // TOAST & THEME HELPERS
@@ -1400,20 +1548,10 @@
 
         function resolveLatLongForDownload(b, targetPhoto) {
             if (targetPhoto && hasValidCoords(targetPhoto.lat, targetPhoto.long)) {
-                return {
-                    lat: String(targetPhoto.lat).trim(),
-                    long: String(targetPhoto.long).trim(),
-                    isOwn: true
-                };
+                return { lat: String(targetPhoto.lat).trim(), long: String(targetPhoto.long).trim(), isOwn: true };
             }
             const profileCoords = getBeneficiaryProfileLatLong(b);
-            if (profileCoords) {
-                return {
-                    lat: profileCoords.lat,
-                    long: profileCoords.long,
-                    isOwn: false
-                };
-            }
+            if (profileCoords) return { lat: profileCoords.lat, long: profileCoords.long, isOwn: false };
             return { lat: "-", long: "-", isOwn: false };
         }
 
@@ -1444,24 +1582,16 @@
 
             if (!hasValidCoords(lat, long)) {
                 for (const p of photos) {
-                    if (hasValidCoords(p.lat, p.long)) {
-                        lat = p.lat;
-                        long = p.long;
-                        break;
-                    }
+                    if (hasValidCoords(p.lat, p.long)) { lat = p.lat; long = p.long; break; }
                 }
             }
 
             return {
                 id: b.id || ("BEN_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
-                village: b.village || "",
-                name: b.name || "",
-                mobile: b.mobile || "",
-                work: b.work || "ઘાસ ચારો",
-                status: b.status || "પેન્ડિંગ",
+                village: b.village || "", name: b.name || "", mobile: b.mobile || "",
+                work: b.work || "ઘાસ ચારો", status: b.status || "પેન્ડિંગ",
                 lat, long, photos,
-                createdAt: b.createdAt || Date.now(),
-                updatedAt: b.updatedAt || b.createdAt || Date.now()
+                createdAt: b.createdAt || Date.now(), updatedAt: b.updatedAt || b.createdAt || Date.now()
             };
         }
 
@@ -1655,13 +1785,9 @@
                 return matchSearch && matchVillage && matchWork && matchStatus;
             });
 
-            if (sortOrder === 'oldest') {
-                filtered.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-            } else if (sortOrder === 'name') {
-                filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'gu'));
-            } else {
-                filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            }
+            if (sortOrder === 'oldest') filtered.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            else if (sortOrder === 'name') filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'gu'));
+            else filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             return filtered;
         }
 
@@ -1670,26 +1796,17 @@
         // ==========================================
         function exportToCSV() {
             const list = getFilteredBeneficiaries();
-            if (!list.length) {
-                showToast("એક્સપોર્ટ કરવા માટે કોઈ ડેટા નથી!", "warning");
-                return;
-            }
+            if (!list.length) { showToast("એક્સપોર્ટ કરવા માટે કોઈ ડેટા નથી!", "warning"); return; }
             const headers = ["ક્રમ", "નામ", "ગામ", "મોબાઈલ", "કામ", "સ્થિતિ", "Latitude", "Longitude", "ફોટાની સંખ્યા", "તારીખ"];
             const rows = list.map((b, idx) => {
                 const coords = getBeneficiaryProfileLatLong(b);
                 const photoCount = (b.photos || []).filter(p => p.url || p.id).length;
                 const dateStr = b.createdAt ? new Date(b.createdAt).toLocaleDateString('gu-IN') : '';
                 return [
-                    idx + 1,
-                    `"${(b.name || '').replace(/"/g, '""')}"`,
-                    `"${(b.village || '').replace(/"/g, '""')}"`,
-                    `"${(b.mobile || '').replace(/"/g, '""')}"`,
-                    `"${(b.work || '').replace(/"/g, '""')}"`,
-                    `"${(b.status || '').replace(/"/g, '""')}"`,
-                    coords ? coords.lat : "-",
-                    coords ? coords.long : "-",
-                    photoCount,
-                    `"${dateStr}"`
+                    idx + 1, `"${(b.name || '').replace(/"/g, '""')}"`, `"${(b.village || '').replace(/"/g, '""')}"`,
+                    `"${(b.mobile || '').replace(/"/g, '""')}"`, `"${(b.work || '').replace(/"/g, '""')}"`,
+                    `"${(b.status || '').replace(/"/g, '""')}"`, coords ? coords.lat : "-", coords ? coords.long : "-",
+                    photoCount, `"${dateStr}"`
                 ].join(",");
             });
 
@@ -1708,10 +1825,7 @@
 
         function printReport() {
             const list = getFilteredBeneficiaries();
-            if (!list.length) {
-                showToast("પ્રિન્ટ કરવા માટે કોઈ ડેટા નથી!", "warning");
-                return;
-            }
+            if (!list.length) { showToast("પ્રિન્ટ કરવા માટે કોઈ ડેટા નથી!", "warning"); return; }
             const printArea = document.getElementById('printReportArea');
             const comp = list.filter(b => b.status === 'પૂર્ણ').length;
             const pend = list.length - comp;
@@ -1721,33 +1835,13 @@
                 <p>તારીખ: ${new Date().toLocaleDateString('gu-IN')} | કુલ અરજી: ${list.length} | પૂર્ણ: ${comp} | પેન્ડિંગ: ${pend}</p>
                 <table>
                     <thead>
-                        <tr>
-                            <th>ક્રમ</th>
-                            <th>લાભાર્થીનું નામ</th>
-                            <th>ગામ</th>
-                            <th>મોબાઈલ</th>
-                            <th>કામ</th>
-                            <th>સ્થિતિ</th>
-                            <th>Lat / Long</th>
-                            <th>ફોટા</th>
-                        </tr>
+                        <tr><th>ક્રમ</th><th>લાભાર્થીનું નામ</th><th>ગામ</th><th>મોબાઈલ</th><th>કામ</th><th>સ્થિતિ</th><th>Lat / Long</th><th>ફોટા</th></tr>
                     </thead>
                     <tbody>
                         ${list.map((b, i) => {
                             const c = getBeneficiaryProfileLatLong(b);
                             const pCount = (b.photos || []).filter(p => p.url || p.id).length;
-                            return `
-                                <tr>
-                                    <td>${i + 1}</td>
-                                    <td>${escapeHtml(b.name)}</td>
-                                    <td>${escapeHtml(b.village)}</td>
-                                    <td>${escapeHtml(b.mobile)}</td>
-                                    <td>${escapeHtml(b.work)}</td>
-                                    <td>${escapeHtml(b.status)}</td>
-                                    <td>${c ? `${c.lat}, ${c.long}` : '-'}</td>
-                                    <td>${pCount}</td>
-                                </tr>
-                            `;
+                            return `<tr><td>${i + 1}</td><td>${escapeHtml(b.name)}</td><td>${escapeHtml(b.village)}</td><td>${escapeHtml(b.mobile)}</td><td>${escapeHtml(b.work)}</td><td>${escapeHtml(b.status)}</td><td>${c ? `${c.lat}, ${c.long}` : '-'}</td><td>${pCount}</td></tr>`;
                         }).join('')}
                     </tbody>
                 </table>
@@ -1785,12 +1879,8 @@
                                     if (hasValidCoords(p.lat, p.long) && !hasValidCoords(existing.lat, existing.long)) {
                                         existing.lat = p.lat; existing.long = p.long;
                                     }
-                                } else {
-                                    photoMap.set(p.url, p);
-                                }
-                            } else if (p.lat || p.long) {
-                                photoMap.set(p.id || Math.random().toString(), p);
-                            }
+                                } else photoMap.set(p.url, p);
+                            } else if (p.lat || p.long) photoMap.set(p.id || Math.random().toString(), p);
                         });
 
                         const mergedPhotos = Array.from(photoMap.values());
@@ -1834,7 +1924,6 @@
                     showToast(uploadQueue.length > 0 ? "ડેટા રિફ્રેશ થયો! અપલોડ ચાલુ છે." : "ડેટા સફળતાપૂર્વક રિફ્રેશ થયો!", "success");
                 }
             } catch (err) {
-                console.error("Firebase Load Error:", err);
                 if (beneficiaries.length === 0) {
                     beneficiaries = loadLocalBackup();
                     renderList();
@@ -1897,11 +1986,8 @@
             try {
                 for (const id of Array.from(unsyncedIds)) {
                     const b = beneficiaries.find(x => x.id === id);
-                    if (b) {
-                        try { await saveToFirebase(b); } catch (e) { break; }
-                    } else {
-                        unsyncedIds.delete(id);
-                    }
+                    if (b) { try { await saveToFirebase(b); } catch (e) { break; } }
+                    else unsyncedIds.delete(id);
                 }
             } finally {
                 isSyncingUnsynced = false;
@@ -1977,8 +2063,7 @@
             const sw = Math.floor(W * (x2 - x1)), sh = Math.floor(H * (y2 - y1));
             const scale = 1100 / sw;
             const canvas = document.createElement('canvas');
-            canvas.width = Math.floor(sw * scale);
-            canvas.height = Math.floor(sh * scale);
+            canvas.width = Math.floor(sw * scale); canvas.height = Math.floor(sh * scale);
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
@@ -2057,13 +2142,10 @@
 
                 const coords = await detectLatLongFromSingleFile(photoItem.file);
                 if (coords) {
-                    photoItem.lat = coords.lat;
-                    photoItem.long = coords.lng;
-                    photoItem.detectState = 'found';
+                    photoItem.lat = coords.lat; photoItem.long = coords.lng; photoItem.detectState = 'found';
 
                     if (!isManualLatLong && (!latInput.value.trim() || !longInput.value.trim())) {
-                        latInput.value = coords.lat;
-                        longInput.value = coords.lng;
+                        latInput.value = coords.lat; longInput.value = coords.lng;
                         statusEl.className = "ocr-status found";
                         statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Lat-Long મળી ગયું: ${coords.lat}, ${coords.lng}`;
                     }
@@ -2071,9 +2153,7 @@
                     if (photoItem.targetBeneficiaryId) {
                         const targetB = beneficiaries.find(b => b.id === photoItem.targetBeneficiaryId);
                         if (targetB) {
-                            if (!hasValidCoords(targetB.lat, targetB.long)) {
-                                targetB.lat = coords.lat; targetB.long = coords.lng;
-                            }
+                            if (!hasValidCoords(targetB.lat, targetB.long)) { targetB.lat = coords.lat; targetB.long = coords.lng; }
                             if (!targetB.photos) targetB.photos = [];
                             let tp = targetB.photos.find(ph => ph.id === photoItem.targetPhotoId);
                             if (!tp) targetB.photos.push({ id: photoItem.targetPhotoId, url: "", lat: coords.lat, long: coords.lng });
@@ -2375,14 +2455,13 @@
                     : '';
                 const photoCount = (b.photos || []).filter(p => p.url || p.id).length;
                 const profileCoords = getBeneficiaryProfileLatLong(b);
+                const waUrl = getWhatsAppUrl(b);
 
                 return `
                     <div class="card ${isCompleted ? 'completed' : ''}">
                         <div class="card-top">
                             <div>
-                                <div class="beneficiary-name" onclick="openDetailModal('${b.id}')">
-                                    ${escapeHtml(b.name)}
-                                </div>
+                                <div class="beneficiary-name" onclick="openDetailModal('${b.id}')">${escapeHtml(b.name)}</div>
                                 <div class="badges-row">
                                     <span class="village-badge"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(b.village)}</span>
                                     <span class="work-tag">${escapeHtml(b.work)}</span>
@@ -2406,18 +2485,10 @@
                         </div>
 
                         <div class="card-actions">
-                            <a href="tel:${b.mobile}" class="btn btn-call btn-sm">
-                                <i class="fa-solid fa-phone"></i> કૉલ
-                            </a>
-                            <a href="https://wa.me/91${b.mobile}?text=${encodeURIComponent('નમસ્તે ' + b.name + ', VB-G RAM G (' + b.work + ') અરજી અંગે માહિતી માટે સંપર્ક કરું છું.')}" target="_blank" class="btn btn-whatsapp btn-sm">
-                                <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                            </a>
-                            <button class="btn btn-primary btn-sm" onclick="openDetailModal('${b.id}')">
-                                <i class="fa-solid fa-eye"></i> વિગતો
-                            </button>
-                            <button class="btn btn-outline btn-sm" onclick="deleteBeneficiary('${b.id}')" style="color:var(--danger); margin-left:auto;">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
+                            <a href="tel:${b.mobile}" class="btn btn-call btn-sm"><i class="fa-solid fa-phone"></i> કૉલ</a>
+                            <a href="${waUrl}" target="_blank" class="btn btn-whatsapp btn-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+                            <button class="btn btn-primary btn-sm" onclick="openDetailModal('${b.id}')"><i class="fa-solid fa-eye"></i> વિગતો</button>
+                            <button class="btn btn-outline btn-sm" onclick="deleteBeneficiary('${b.id}')" style="color:var(--danger); margin-left:auto;"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>
                 `;
@@ -2441,12 +2512,7 @@
                 const wList = beneficiaries.filter(b => b.work === w);
                 const wComp = wList.filter(b => b.status === "પૂર્ણ").length;
                 const wPend = wList.length - wComp;
-                return `
-                    <div class="report-row">
-                        <span><strong>${w}</strong></span>
-                        <span>કુલ: <strong>${wList.length}</strong> | <span style="color:var(--success);">${wComp} પૂર્ણ</span> | <span style="color:#d97706;">${wPend} પેન્ડિંગ</span></span>
-                    </div>
-                `;
+                return `<div class="report-row"><span><strong>${w}</strong></span><span>કુલ: <strong>${wList.length}</strong> | <span style="color:var(--success);">${wComp} પૂર્ણ</span> | <span style="color:#d97706;">${wPend} પેન્ડિંગ</span></span></div>`;
             }).join('');
 
             const villageMap = {};
@@ -2458,12 +2524,7 @@
             });
             const vEntries = Object.entries(villageMap).sort((a, b) => b[1].total - a[1].total);
             document.getElementById('villageReportContent').innerHTML = vEntries.length
-                ? vEntries.map(([v, s]) => `
-                    <div class="report-row">
-                        <span><strong>${escapeHtml(v)}</strong></span>
-                        <span>કુલ: <strong>${s.total}</strong> | <span style="color:var(--success);">${s.comp}</span> / <span style="color:#d97706;">${s.pend}</span></span>
-                    </div>
-                `).join('')
+                ? vEntries.map(([v, s]) => `<div class="report-row"><span><strong>${escapeHtml(v)}</strong></span><span>કુલ: <strong>${s.total}</strong> | <span style="color:var(--success);">${s.comp}</span> / <span style="color:#d97706;">${s.pend}</span></span></div>`).join('')
                 : '<div style="font-size:12px; color:var(--text-muted); text-align:center;">કોઈ ડેટા નથી</div>';
         }
 
@@ -2505,10 +2566,7 @@
             const b = beneficiaries.find(x => x.id === id);
             if (!b) return;
             currentDetailId = id;
-            if (promotePhotoCoordsToProfile(b)) {
-                saveLocalBackup();
-                saveToFirebase(b).catch(() => {});
-            }
+            if (promotePhotoCoordsToProfile(b)) { saveLocalBackup(); saveToFirebase(b).catch(() => {}); }
             document.getElementById('detailModalTitle').textContent = b.name + " - વિગતો";
             renderDetailModalBody(b);
             document.getElementById('detailModal').classList.add('active');
@@ -2526,6 +2584,7 @@
             const profileCoords = getBeneficiaryProfileLatLong(b);
             const defaultLat = profileCoords ? profileCoords.lat : '-';
             const defaultLong = profileCoords ? profileCoords.long : '-';
+            const waUrl = getWhatsAppUrl(b);
 
             body.innerHTML = `
                 <div class="detail-section">
@@ -2545,49 +2604,27 @@
 
                 <div style="margin-bottom:12px; display:flex; gap:6px; flex-wrap:wrap;">
                     <a href="tel:${b.mobile}" class="btn btn-call btn-sm"><i class="fa-solid fa-phone"></i> કૉલ</a>
-                    <a href="https://wa.me/91${b.mobile}?text=${encodeURIComponent('નમસ્તે ' + b.name + ', VB-G RAM G (' + b.work + ') અરજી અંગે માહિતી માટે સંપર્ક કરું છું.')}" target="_blank" class="btn btn-whatsapp btn-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+                    <a href="${waUrl}" target="_blank" class="btn btn-whatsapp btn-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
                     ${profileCoords ? `<a href="https://maps.google.com/?q=${defaultLat},${defaultLong}" target="_blank" class="btn btn-outline btn-sm"><i class="fa-solid fa-map-location-dot" style="color:var(--danger);"></i> મેપ ખોલો</a>` : ''}
                     <button class="btn btn-warning btn-sm" onclick="toggleFullEdit('${b.id}')"><i class="fa-solid fa-pen"></i> સુધારો</button>
                 </div>
 
                 <div id="fullEditBox_${b.id}" style="display:none; background:var(--surface-alt); border:1px solid var(--border); padding:10px; border-radius:10px; margin-bottom:12px;">
-                    <div class="form-group">
-                        <label class="form-label">નામ</label>
-                        <input type="text" id="edit_name_${b.id}" class="form-control" value="${escapeHtml(b.name)}">
+                    <div class="form-group"><label class="form-label">નામ</label><input type="text" id="edit_name_${b.id}" class="form-control" value="${escapeHtml(b.name)}"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label">મોબાઈલ</label><input type="text" id="edit_mob_${b.id}" class="form-control" value="${escapeHtml(b.mobile)}"></div>
+                        <div class="form-group"><label class="form-label">ગામ</label><select id="edit_vil_${b.id}" class="form-control">${VILLAGES.map(v => `<option value="${v}" ${v === b.village ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
                     </div>
                     <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">મોબાઈલ</label>
-                            <input type="text" id="edit_mob_${b.id}" class="form-control" value="${escapeHtml(b.mobile)}">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">ગામ</label>
-                            <select id="edit_vil_${b.id}" class="form-control">
-                                ${VILLAGES.map(v => `<option value="${v}" ${v === b.village ? 'selected' : ''}>${v}</option>`).join('')}
-                            </select>
-                        </div>
+                        <div class="form-group"><label class="form-label">Latitude</label><input type="text" id="edit_lat_${b.id}" class="form-control" value="${escapeHtml(defaultLat !== '-' ? defaultLat : '')}"></div>
+                        <div class="form-group"><label class="form-label">Longitude</label><input type="text" id="edit_long_${b.id}" class="form-control" value="${escapeHtml(defaultLong !== '-' ? defaultLong : '')}"></div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">Latitude</label>
-                            <input type="text" id="edit_lat_${b.id}" class="form-control" value="${escapeHtml(defaultLat !== '-' ? defaultLat : '')}">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Longitude</label>
-                            <input type="text" id="edit_long_${b.id}" class="form-control" value="${escapeHtml(defaultLong !== '-' ? defaultLong : '')}">
-                        </div>
-                    </div>
-                    <button class="btn btn-success btn-sm" onclick="saveQuickEdit('${b.id}')" style="width:100%; padding:9px;">
-                        <i class="fa-solid fa-check"></i> સુધારો સેવ કરો
-                    </button>
+                    <button class="btn btn-success btn-sm" onclick="saveQuickEdit('${b.id}')" style="width:100%; padding:9px;"><i class="fa-solid fa-check"></i> સુધારો સેવ કરો</button>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label"><i class="fa-solid fa-plus-circle" style="color:var(--success);"></i> વધારાના ફોટા ઉમેરો</label>
-                    <div class="upload-box" onclick="document.getElementById('extraPhotoInput').click()">
-                        <i class="fa-solid fa-camera"></i>
-                        અહીં ક્લિક કરીને વધારાના ફોટા પસંદ કરો
-                    </div>
+                    <div class="upload-box" onclick="document.getElementById('extraPhotoInput').click()"><i class="fa-solid fa-camera"></i> અહીં ક્લિક કરીને વધારાના ફોટા પસંદ કરો</div>
                     <input type="file" id="extraPhotoInput" accept="image/*" multiple style="display:none;" onchange="handleExtraPhotoSelect(event, '${b.id}')">
                 </div>
 
@@ -2601,13 +2638,8 @@
                                 <div class="gallery-card" onclick="downloadWatermarkedPhoto('${b.id}', '${p.id}')">
                                     <button type="button" class="del-single-photo" title="ફોટો ડિલીટ કરો" onclick="event.stopPropagation(); deleteSinglePhoto('${b.id}', '${p.id}')">&times;</button>
                                     <img src="${p.url}" alt="Photo ${i+1}">
-                                    <div class="${eff.isOwn ? 'photo-specific-tag' : 'photo-default-tag'}">
-                                        ${eff.isOwn ? 'આ ફોટાનું GPS' : (eff.lat !== '-' ? 'પ્રોફાઈલ GPS' : 'સાદો ફોટો')}
-                                    </div>
-                                    <div class="dl-hint">
-                                        <i class="fa-solid fa-download"></i> ડાઉનલોડ<br>
-                                        📍 ${eff.lat}, ${eff.long}
-                                    </div>
+                                    <div class="${eff.isOwn ? 'photo-specific-tag' : 'photo-default-tag'}">${eff.isOwn ? 'આ ફોટાનું GPS' : (eff.lat !== '-' ? 'પ્રોફાઈલ GPS' : 'સાદો ફોટો')}</div>
+                                    <div class="dl-hint"><i class="fa-solid fa-download"></i> ડાઉનલોડ<br>📍 ${eff.lat}, ${eff.long}</div>
                                 </div>
                             `;
                         }).join('') : (uploadingCount === 0 ? '<div class="empty-state" style="grid-column:1/-1;">કોઈ ફોટા નથી</div>' : '')}
@@ -2714,9 +2746,8 @@
                 if (effective.lat === '-' || effective.long === '-') {
                     showLoader("ફોટામાંથી Lat-Long ફરી ચેક થઈ રહ્યું છે...");
                     let coords = null;
-                    try {
-                        coords = await detectLatLongFromSingleFile(new File([blob], "download_check.jpg", { type: blob.type || "image/jpeg" }));
-                    } catch (e) { coords = await detectLatLongFromOCR(blob); }
+                    try { coords = await detectLatLongFromSingleFile(new File([blob], "download_check.jpg", { type: blob.type || "image/jpeg" })); }
+                    catch (e) { coords = await detectLatLongFromOCR(blob); }
                     if (coords) {
                         photoObj.lat = coords.lat; photoObj.long = coords.lng;
                         if (!hasValidCoords(b.lat, b.long)) { b.lat = coords.lat; b.long = coords.lng; }
