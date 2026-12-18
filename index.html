@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VB-G RAM G | વિંછીયા તાલુકા - લાભાર્થી મેનેજમેન્ટ</title>
+    <!-- Google Fonts for Gujarati -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Modern EXIFR for Instant GPS EXIF Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+    <!-- Tesseract.js v5 for OCR on GPS Map Camera Photos -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --success: #16a34a;
+            --success-soft: #f0fdf4;
+            --warning: #f59e0b;
+            --warning-soft: #fffbeb;
+            --danger: #dc2626;
+            --danger-soft: #fef2f2;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+            --radius: 14px;
+        }
+
+        body.dark-mode {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-alt: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --primary-soft: #1e3a8a33;
+            --success-soft: #14532d44;
+            --warning-soft: #78350f44;
+            --danger-soft: #7f1d1d44;
+            --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans Gujarati', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 92px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1d4ed8, #0f172a);
+            color: white;
+            padding: 13px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.25;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .header-sub {
+            font-size: 11px;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            background: rgba(255,255,255,0.16);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .icon-btn:active { background: rgba(255,255,255,0.3); }
+
+        .sync-badge {
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.25);
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .sync-badge.error {
+            background: #dc2626;
+            border-color: #fca5a5;
+            animation: pulse 1.2s infinite;
+        }
+
+        /* Corner Background Upload Progress Widget */
+        .upload-widget {
+            position: fixed;
+            top: 72px;
+            right: 12px;
+            width: 245px;
+            background: var(--surface);
+            color: var(--text);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+            border: 1px solid var(--primary);
+            padding: 10px 12px;
+            z-index: 150;
+            display: none;
+            animation: fadeInRight 0.25s ease-out;
+        }
+
+        .upload-widget.active { display: block; }
+
+        @keyframes fadeInRight {
+            from { transform: translateX(30px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .upload-widget-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .upload-progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+
+        .upload-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2563eb, #16a34a);
+            transition: width 0.25s ease;
+            border-radius: 10px;
+        }
+
+        .upload-widget-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .upload-widget.done {
+            border-color: var(--success);
+            background: var(--success-soft);
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 90%;
+            max-width: 380px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: #1e293b;
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideUpToast 0.22s ease-out;
+        }
+
+        .toast.success { background: #15803d; }
+        .toast.error { background: #b91c1c; }
+        .toast.warning { background: #b45309; }
+
+        @keyframes slideUpToast {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Container */
+        .container {
+            padding: 12px;
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        /* Stats Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            padding: 12px 8px;
+            border-radius: var(--radius);
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .stat-card:active { transform: scale(0.97); }
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 4px;
+            background: var(--primary);
+        }
+        .stat-card.completed::after { background: var(--success); }
+        .stat-card.pending::after { background: var(--warning); }
+
+        .stat-num {
+            font-size: 23px;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.1;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* Overall Progress Bar */
+        .overall-progress-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 9px;
+            background: var(--border);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .progress-bar-val {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #16a34a, #22c55e);
+            border-radius: 99px;
+            transition: width 0.35s ease;
+        }
+
+        /* Toolbar Actions (Export, Print, Report Toggle) */
+        .toolbar-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-row .btn {
+            flex: 1;
+            min-width: 100px;
+            font-size: 12px;
+            padding: 8px 10px;
+            border-radius: 10px;
+        }
+
+        /* Quick Status Chips */
+        .chip-bar {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .chip {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-muted);
+            padding: 6px 13px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+
+        .chip.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        /* Filter Bar */
+        .filter-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .search-wrap {
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .search-wrap i.fa-search {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .search-wrap input {
+            width: 100%;
+            padding: 9px 32px 9px 34px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--surface-alt);
+            color: var(--text);
+            outline: none;
+        }
+
+        .search-wrap input:focus {
+            border-color: var(--primary);
+        }
+
+        .clear-search-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 15px;
+            cursor: pointer;
+            display: none;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .filter-grid select {
+            width: 100%;
+            padding: 8px 6px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 12px;
+            background: var(--surface-alt);
+            color: var(--text);
+        }
+
+        .list-meta-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            padding: 0 2px;
+        }
+
+        /* Report Breakdown */
+        .report-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .report-box.open { display: block; }
+
+        .report-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .report-tab {
+            flex: 1;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface-alt);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .report-tab.active {
+            background: var(--primary-soft);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .report-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 0;
+            font-size: 13px;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .report-row:last-child { border-bottom: none; }
+
+        /* Beneficiary Card */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 13px 14px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--warning);
+            transition: transform 0.15s;
+        }
+
+        .card.completed {
+            border-left-color: var(--success);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .beneficiary-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            cursor: pointer;
+            line-height: 1.3;
+        }
+
+        .badges-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 4px;
+            align-items: center;
+        }
+
+        .village-badge {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .work-tag {
+            background: var(--primary-soft);
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .photo-pill {
+            background: var(--surface-alt);
+            color: var(--text-muted);
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+        }
+
+        .uploading-tag {
+            background: var(--warning-soft);
+            color: #b45309;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .card-info {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin: 6px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .card-info a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+        }
+
+        /* Buttons */
+        .btn {
+            border: none;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            text-decoration: none;
+            transition: opacity 0.15s, transform 0.1s;
+        }
+
+        .btn:active { opacity: 0.8; transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: #1e293b; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-whatsapp { background: #16a34a; color: white; }
+        .btn-call { background: #0284c7; color: white; }
+        .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+        .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+
+        .status-select {
+            padding: 5px 8px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            cursor: pointer;
+        }
+
+        /* Floating Add Button & Scroll Top */
+        .fab-add {
+            position: fixed;
+            bottom: 18px;
+            right: 16px;
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: white;
+            border: none;
+            padding: 13px 20px;
+            border-radius: 50px;
+            font-size: 14.5px;
+            font-weight: 700;
+            box-shadow: 0 6px 20px rgba(22, 163, 74, 0.45);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            z-index: 90;
+        }
+
+        .scroll-top-btn {
+            position: fixed;
+            bottom: 18px;
+            left: 16px;
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            box-shadow: var(--shadow);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 90;
+        }
+
+        .scroll-top-btn.show { display: flex; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.65);
+            z-index: 200;
+            display: none;
+            justify-content: center;
+            align-items: flex-end;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal-content {
+            background: var(--surface);
+            color: var(--text);
+            width: 100%;
+            max-width: 680px;
+            max-height: 92vh;
+            border-radius: 20px 20px 0 0;
+            overflow-y: auto;
+            padding: 16px 18px 24px;
+            animation: slideUp 0.25s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            position: sticky;
+            top: -16px;
+            background: var(--surface);
+            z-index: 5;
+            padding-top: 4px;
+        }
+
+        .modal-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .close-btn {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            color: var(--text);
+        }
+
+        /* Form Fields */
+        .form-group { margin-bottom: 12px; }
+
+        .form-label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--surface-alt);
+            color: var(--text);
+            outline: none;
+        }
+
+        .form-control:focus { border-color: var(--primary); }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* OCR Status Badge */
+        .ocr-status {
+            font-size: 12px;
+            margin-top: 6px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            display: none;
+            line-height: 1.4;
+        }
+
+        .ocr-status.searching { display: block; background: var(--warning-soft); color: #b45309; }
+        .ocr-status.found { display: block; background: var(--success-soft); color: #15803d; font-weight: 600; }
+        .ocr-status.notfound { display: block; background: var(--danger-soft); color: #b91c1c; }
+
+        /* Photo Upload Preview */
+        .photo-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .photo-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            aspect-ratio: 1 / 1;
+            background: var(--surface-alt);
+        }
+
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-item .remove-photo {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(220,38,38,0.92);
+            color: white;
+            border: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            font-size: 12px;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        .photo-gps-badge {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            font-size: 10px;
+            padding: 3px 4px;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .photo-gps-badge.found { background: rgba(22, 163, 74, 0.92); }
+        .photo-gps-badge.searching { background: rgba(245, 158, 11, 0.92); color: #1e293b; }
+        .photo-gps-badge.none { background: rgba(71, 85, 105, 0.9); }
+
+        .upload-box {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+            background: var(--surface-alt);
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 13.5px;
+            transition: border-color 0.2s;
+        }
+
+        .upload-box:hover { border-color: var(--primary); }
+        .upload-box i {
+            font-size: 22px;
+            color: var(--primary);
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        /* Detail Modal */
+        .detail-section {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+            font-size: 13.5px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--border);
+            gap: 10px;
+        }
+
+        .detail-row:last-child { border-bottom: none; }
+        .detail-label { color: var(--text-muted); font-weight: 500; }
+        .detail-val { font-weight: 600; text-align: right; }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .gallery-card {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #000;
+            cursor: pointer;
+        }
+
+        .gallery-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .gallery-card .del-single-photo {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(220, 38, 38, 0.9);
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 11px;
+            cursor: pointer;
+            z-index: 3;
+        }
+
+        .gallery-card .dl-hint {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            font-size: 10px;
+            text-align: center;
+            padding: 4px 3px;
+            line-height: 1.3;
+        }
+
+        .photo-specific-tag, .photo-default-tag {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            color: #fff;
+            font-size: 9.5px;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+        .photo-specific-tag { background: rgba(22, 163, 74, 0.94); }
+        .photo-default-tag { background: rgba(37, 99, 235, 0.94); }
+
+        /* Loader Overlay */
+        .loader-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.72);
+            z-index: 999;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .loader-overlay.active { display: flex; }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.28);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            animation: spin 0.9s linear infinite;
+            margin-bottom: 12px;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .empty-state {
+            text-align: center;
+            padding: 36px 15px;
+            color: var(--text-muted);
+            font-size: 14px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px dashed var(--border);
+        }
+
+        /* Print View */
+        #printReportArea { display: none; }
+
+        @media print {
+            body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+            .header, .container, .fab-add, .scroll-top-btn, .upload-widget, .modal-overlay, .toast-container, .loader-overlay {
+                display: none !important;
+            }
+            #printReportArea {
+                display: block !important;
+                padding: 12px;
+            }
+            #printReportArea h2 { font-size: 18px; margin-bottom: 4px; text-align: center; }
+            #printReportArea p { font-size: 12px; text-align: center; margin-bottom: 12px; color: #333; }
+            #printReportArea table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 11px;
+            }
+            #printReportArea th, #printReportArea td {
+                border: 1px solid #444;
+                padding: 6px 5px;
+                text-align: left;
+            }
+            #printReportArea th { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Header -->
+    <div class="header">
+        <div>
+            <div class="header-title"><i class="fa-solid fa-layer-group"></i> VB-G RAM G | વિંછીયા તાલુકા</div>
+            <div class="header-sub">લાભાર્થી અરજી મેનેજમેન્ટ સિસ્ટમ (46 ગામ)</div>
+        </div>
+        <div class="header-right">
+            <button class="icon-btn" id="themeToggleBtn" onclick="toggleDarkMode()" title="ડાર્ક/લાઈટ મોડ">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            <div class="sync-badge" id="syncBadge" onclick="handleSyncBadgeClick()">
+                <i class="fa-solid fa-rotate"></i> <span id="syncBadgeText">રિફ્રેશ</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Corner Background Upload Progress Widget -->
+    <div class="upload-widget" id="uploadWidget">
+        <div class="upload-widget-header">
+            <span id="uploadWidgetTitle"><i class="fa-solid fa-cloud-arrow-up"></i> ફોટા અપલોડ ચાલુ...</span>
+            <span id="uploadWidgetPercent">0%</span>
+        </div>
+        <div class="upload-progress-track">
+            <div class="upload-progress-fill" id="uploadProgressFill"></div>
+        </div>
+        <div class="upload-widget-sub">
+            <span id="uploadWidgetCount">0 / 0 ફોટા</span>
+            <span id="uploadWidgetQueue">બેકગ્રાઉન્ડ</span>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Stats Dashboard -->
+        <div class="stats-grid">
+            <div class="stat-card" onclick="setQuickStatus('')">
+                <div class="stat-num" id="statTotal">0</div>
+                <div class="stat-label">કુલ અરજી</div>
+            </div>
+            <div class="stat-card completed" onclick="setQuickStatus('પૂર્ણ')">
+                <div class="stat-num" id="statCompleted" style="color:var(--success);">0</div>
+                <div class="stat-label">પૂર્ણ અરજી</div>
+            </div>
+            <div class="stat-card pending" onclick="setQuickStatus('પેન્ડિંગ')">
+                <div class="stat-num" id="statPending" style="color:var(--warning);">0</div>
+                <div class="stat-label">પેન્ડિંગ અરજી</div>
+            </div>
+        </div>
+
+        <!-- Overall Progress -->
+        <div class="overall-progress-card">
+            <div class="progress-meta">
+                <span><i class="fa-solid fa-chart-line"></i> કામગીરીની પ્રગતિ</span>
+                <span id="progressPercentText">0% પૂર્ણ</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-val" id="overallProgressBar"></div>
+            </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="toolbar-row">
+            <button class="btn btn-outline" onclick="toggleReportPanel()">
+                <i class="fa-solid fa-chart-pie" style="color:var(--primary);"></i> રિપોર્ટ
+            </button>
+            <button class="btn btn-outline" onclick="exportToCSV()">
+                <i class="fa-solid fa-file-excel" style="color:var(--success);"></i> Excel (CSV)
+            </button>
+            <button class="btn btn-outline" onclick="printReport()">
+                <i class="fa-solid fa-print" style="color:#6366f1;"></i> પ્રિન્ટ / PDF
+            </button>
+        </div>
+
+        <!-- Collapsible Report Breakdown Section -->
+        <div class="report-box" id="reportSection">
+            <div class="report-tabs">
+                <button class="report-tab active" id="tabWorkBtn" onclick="switchReportTab('work')">કામ મુજબ</button>
+                <button class="report-tab" id="tabVillageBtn" onclick="switchReportTab('village')">ગામ મુજબ</button>
+            </div>
+            <div id="workReportContent"></div>
+            <div id="villageReportContent" style="display:none; max-height:240px; overflow-y:auto;"></div>
+        </div>
+
+        <!-- Quick Status Chips -->
+        <div class="chip-bar">
+            <button class="chip active" id="chipAll" onclick="setQuickStatus('')">બધી અરજી</button>
+            <button class="chip" id="chipPending" onclick="setQuickStatus('પેન્ડિંગ')">⏳ પેન્ડિંગ</button>
+            <button class="chip" id="chipCompleted" onclick="setQuickStatus('પૂર્ણ')">✅ પૂર્ણ</button>
+        </div>
+
+        <!-- Filter & Search -->
+        <div class="filter-panel">
+            <div class="search-wrap">
+                <i class="fa-solid fa-search"></i>
+                <input type="text" id="searchInput" placeholder="નામ, મોબાઈલ કે ગામ શોધો..." oninput="onSearchInput()">
+                <button class="clear-search-btn" id="clearSearchBtn" onclick="clearSearch()">&times;</button>
+            </div>
+            <div class="filter-grid">
+                <select id="filterVillage" onchange="renderList()">
+                    <option value="">બધા ગામ</option>
+                </select>
+                <select id="filterWork" onchange="renderList()">
+                    <option value="">બધા કામ</option>
+                    <option value="ઘાસ ચારો">ઘાસ ચારો</option>
+                    <option value="આવાસ">આવાસ</option>
+                    <option value="કૂવો">કૂવો</option>
+                </select>
+                <select id="sortOrder" onchange="renderList()">
+                    <option value="newest">નવું પહેલા</option>
+                    <option value="oldest">જૂનું પહેલા</option>
+                    <option value="name">નામ (A-Z)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="list-meta-bar">
+            <span id="showingCountText">કુલ 0 અરજી દેખાય છે</span>
+            <button class="btn btn-outline btn-sm" id="resetFilterBtn" style="display:none; padding:3px 8px; font-size:11px;" onclick="resetAllFilters()">
+                <i class="fa-solid fa-rotate-left"></i> ફિલ્ટર હટાવો
+            </button>
+        </div>
+
+        <!-- Hidden select kept for compatibility -->
+        <select id="filterStatus" style="display:none;" onchange="renderList()">
+            <option value="">બધી સ્થિતિ</option>
+            <option value="પેન્ડિંગ">પેન્ડિંગ</option>
+            <option value="પૂર્ણ">પૂર્ણ</option>
+        </select>
+
+        <!-- Beneficiary List -->
+        <div id="beneficiaryList"></div>
+    </div>
+
+    <!-- Printable A4 Report Area -->
+    <div id="printReportArea"></div>
+
+    <!-- Scroll to Top -->
+    <button class="scroll-top-btn" id="scrollTopBtn" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+        <i class="fa-solid fa-arrow-up"></i>
+    </button>
+
+    <!-- Floating Add Button -->
+    <button class="fab-add" onclick="openAddModal()">
+        <i class="fa-solid fa-plus"></i> લાભાર્થી એડ કરો
+    </button>
+
+    <!-- ADD / EDIT MODAL -->
+    <div class="modal-overlay" id="formModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="formModalTitle">નવો લાભાર્થી ઉમેરો</div>
+                <button class="close-btn" onclick="closeFormModal()">&times;</button>
+            </div>
+
+            <form id="beneficiaryForm" onsubmit="saveBeneficiary(event)">
+                <input type="hidden" id="editId">
+
+                <div class="form-group">
+                    <label class="form-label">ગામ પસંદ કરો *</label>
+                    <select id="villageSelect" class="form-control" required>
+                        <option value="">-- ગામ પસંદ કરો --</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">લાભાર્થીનું નામ *</label>
+                        <input type="text" id="nameInput" class="form-control" placeholder="પૂરું નામ" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">મોબાઈલ નંબર *</label>
+                        <input type="tel" id="mobileInput" class="form-control" placeholder="10 અંકનો નંબર" pattern="[0-9]{10}" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">કામનું નામ *</label>
+                        <select id="workSelect" class="form-control" required>
+                            <option value="ઘાસ ચારો">1. ઘાસ ચારો</option>
+                            <option value="આવાસ">2. આવાસ</option>
+                            <option value="કૂવો">3. કૂવો</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">અરજીની સ્થિતિ</label>
+                        <select id="statusSelect" class="form-control">
+                            <option value="પેન્ડિંગ">પેન્ડિંગ</option>
+                            <option value="પૂર્ણ">પૂર્ણ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Profile / Default Lat Long -->
+                <div class="form-group" style="background:var(--primary-soft); padding:10px; border-radius:10px; border:1px solid var(--border);">
+                    <label class="form-label"><i class="fa-solid fa-location-dot" style="color:var(--danger);"></i> પ્રોફાઈલ / ડિફોલ્ટ Lat & Long</label>
+                    <div class="form-row">
+                        <input type="text" id="latInput" class="form-control" placeholder="Latitude (દા.ત. 22.045585)" oninput="onManualLatLongInput()">
+                        <input type="text" id="longInput" class="form-control" placeholder="Longitude (દા.ત. 71.46884)" oninput="onManualLatLongInput()">
+                    </div>
+                    <div id="ocrStatus" class="ocr-status"></div>
+                </div>
+
+                <!-- Photo Upload -->
+                <div class="form-group">
+                    <label class="form-label">લાભાર્થીના ફોટા અપલોડ કરો (GPS વાળા અને સાદા ફોટા પણ)</label>
+                    <div class="upload-box" onclick="document.getElementById('photoInput').click()">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        ફોટા પસંદ કરવા અહીં ક્લિક કરો (એક કે વધુ ફોટા)
+                    </div>
+                    <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotoSelect(event)">
+                    <div class="photo-preview-grid" id="photoPreviewGrid"></div>
+                </div>
+
+                <button type="submit" class="btn btn-success" style="width:100%; padding:12px; font-size:15px;">
+                    <i class="fa-solid fa-floppy-disk"></i> સેવ કરો (ફોટા બેકગ્રાઉન્ડમાં અપલોડ થશે)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DETAILS & EDIT POPUP MODAL -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="detailModalTitle">લાભાર્થી વિગતો</div>
+                <button class="close-btn" onclick="closeDetailModal()">&times;</button>
+            </div>
+            <div id="detailModalBody"></div>
+        </div>
+    </div>
+
+    <!-- Loader -->
+    <div class="loader-overlay" id="loaderOverlay">
+        <div class="spinner"></div>
+        <div id="loaderText">ડેટા લોડ થઈ રહ્યો છે...</div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION (Firebase, ImgBB & LocalStorage)
+        // ==========================================
+        const FIREBASE_BASE_URL = "https://modhuka-f1956-default-rtdb.asia-southeast1.firebasedatabase.app/beneficiaries";
+        const FIREBASE_URL = `${FIREBASE_BASE_URL}.json`;
+        const IMGBB_API_KEY = "c15a431d168615b74733c1325af3cf6d";
+        const LOCAL_STORAGE_KEY = "vbgramg_vichhiya_beneficiaries_v6";
+        const UNSYNCED_STORAGE_KEY = "vbgramg_vichhiya_unsynced_v6";
+        const THEME_KEY = "vbgramg_theme_mode";
+
+        const VILLAGES = [
+            "અજમેર", "અમરાપુર", "આસલપુર", "આંકડીયા", "ઓરી",
+            "કંધેવાળીયા", "કાંસલોલીયા", "કોટડા", "ખડકાણા", "ખારચીયા(જસ.)",
+            "ગઢાળા", "ગુંદાળા(જસ.)", "ગોરૈયા", "છાસિયા", "જનડા",
+            "ઢેઢુકી", "થોરીયાળી", "દડલી", "દેવધરી", "નાના માત્રા",
+            "પાટીયાળી", "પીપરડી", "ફુલજર", "બંધાળી", "બેલડા",
+            "ભડલી", "ભોંયરા", "મોટા માત્રા", "મોટા હડમતિયા", "મોટી લાખાવડ",
+            "મોઢુકા", "રૂપાવટી", "રેવાણીયા", "લાલાવદર", "વનાળા",
+            "વાંગધ્રા", "વિંછીયા", "વેરાવળ(ભ.)", "સનાળા", "સનાળી",
+            "સમઢીયાળા", "સરતાનપર", "સોમપીપળીયા", "સોમલપર", "હાથસણી", "હિંગોળગઢ"
+        ];
+
+        let beneficiaries = [];
+        let currentFormPhotos = [];
+        let currentDetailId = null;
+        let ocrWorker = null;
+        let isFormDetectionRunning = false;
+        let isManualLatLong = false;
+
+        let uploadQueue = [];
+        let isProcessingQueue = false;
+        let activeBeneficiaryUploads = {};
+
+        let batchTotal = 0;
+        let batchDone = 0;
+        let currentFileProgress = 0;
+        let hideWidgetTimer = null;
+
+        let saveChain = Promise.resolve();
+        let firebaseSyncFailed = false;
+        let unsyncedIds = new Set();
+        let isSyncingUnsynced = false;
+        let retryTimer = null;
+        let beneficiaryOcrPromises = {};
+
+        // ==========================================
+        // TOAST & THEME HELPERS
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            let icon = 'fa-circle-info';
+            if (type === 'success') icon = 'fa-circle-check';
+            if (type === 'error') icon = 'fa-circle-exclamation';
+            if (type === 'warning') icon = 'fa-triangle-exclamation';
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s';
+                setTimeout(() => toast.remove(), 260);
+            }, 3000);
+        }
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            document.getElementById('themeToggleBtn').innerHTML = isDark
+                ? '<i class="fa-solid fa-sun"></i>'
+                : '<i class="fa-solid fa-moon"></i>';
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('themeToggleBtn').innerHTML = '<i class="fa-solid fa-sun"></i>';
+            }
+        }
+
+        function copyCoords(lat, long) {
+            const txt = `${lat}, ${long}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).then(() => {
+                    showToast(`Lat-Long કોપી થયા: ${txt}`, 'success');
+                }).catch(() => showToast('કોપી કરવામાં ભૂલ આવી', 'error'));
+            } else {
+                showToast(`Lat-Long: ${txt}`, 'info');
+            }
+        }
+
+        // ==========================================
+        // COORDINATE VALIDATION & RESOLUTION
+        // ==========================================
+        function isValidLat(lat) {
+            if (lat === undefined || lat === null) return false;
+            const s = String(lat).trim();
+            if (!s || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
+            const n = parseFloat(s);
+            return !isNaN(n) && n >= -90 && n <= 90;
+        }
+
+        function isValidLong(long) {
+            if (long === undefined || long === null) return false;
+            const s = String(long).trim();
+            if (!s || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
+            const n = parseFloat(s);
+            return !isNaN(n) && n >= -180 && n <= 180;
+        }
+
+        function hasValidCoords(lat, long) {
+            return isValidLat(lat) && isValidLong(long);
+        }
+
+        function getBeneficiaryProfileLatLong(b) {
+            if (!b) return null;
+            if (hasValidCoords(b.lat, b.long)) {
+                return { lat: String(b.lat).trim(), long: String(b.long).trim() };
+            }
+            const photos = Array.isArray(b.photos) ? b.photos : [];
+            for (const p of photos) {
+                if (p && hasValidCoords(p.lat, p.long)) {
+                    return { lat: String(p.lat).trim(), long: String(p.long).trim() };
+                }
+            }
+            return null;
+        }
+
+        function promotePhotoCoordsToProfile(b) {
+            if (!b) return false;
+            if (hasValidCoords(b.lat, b.long)) return false;
+            const photos = Array.isArray(b.photos) ? b.photos : [];
+            for (const p of photos) {
+                if (p && hasValidCoords(p.lat, p.long)) {
+                    b.lat = String(p.lat).trim();
+                    b.long = String(p.long).trim();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function resolveLatLongForDownload(b, targetPhoto) {
+            if (targetPhoto && hasValidCoords(targetPhoto.lat, targetPhoto.long)) {
+                return {
+                    lat: String(targetPhoto.lat).trim(),
+                    long: String(targetPhoto.long).trim(),
+                    isOwn: true
+                };
+            }
+            const profileCoords = getBeneficiaryProfileLatLong(b);
+            if (profileCoords) {
+                return {
+                    lat: profileCoords.lat,
+                    long: profileCoords.long,
+                    isOwn: false
+                };
+            }
+            return { lat: "-", long: "-", isOwn: false };
+        }
+
+        // ==========================================
+        // DATA NORMALIZATION & LOCALSTORAGE BACKUP
+        // ==========================================
+        function normalizePhotoObj(p) {
+            if (typeof p === 'string') {
+                return { id: "PH_" + Math.random().toString(36).substr(2, 8), url: p, lat: "", long: "" };
+            }
+            if (p && typeof p === 'object') {
+                return {
+                    id: p.id || "PH_" + Math.random().toString(36).substr(2, 8),
+                    url: p.url || "",
+                    lat: (p.lat && isValidLat(p.lat)) ? String(p.lat).trim() : "",
+                    long: (p.long && isValidLong(p.long)) ? String(p.long).trim() : ""
+                };
+            }
+            return { id: "PH_" + Math.random().toString(36).substr(2, 8), url: "", lat: "", long: "" };
+        }
+
+        function normalizeBeneficiary(b) {
+            if (!b) return null;
+            let lat = (b.lat && isValidLat(b.lat)) ? String(b.lat).trim() : "-";
+            let long = (b.long && isValidLong(b.long)) ? String(b.long).trim() : "-";
+            const rawPhotos = Array.isArray(b.photos) ? b.photos : [];
+            const photos = rawPhotos.map(normalizePhotoObj);
+
+            if (!hasValidCoords(lat, long)) {
+                for (const p of photos) {
+                    if (hasValidCoords(p.lat, p.long)) {
+                        lat = p.lat;
+                        long = p.long;
+                        break;
+                    }
+                }
+            }
+
+            return {
+                id: b.id || ("BEN_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
+                village: b.village || "",
+                name: b.name || "",
+                mobile: b.mobile || "",
+                work: b.work || "ઘાસ ચારો",
+                status: b.status || "પેન્ડિંગ",
+                lat, long, photos,
+                createdAt: b.createdAt || Date.now(),
+                updatedAt: b.updatedAt || b.createdAt || Date.now()
+            };
+        }
+
+        function saveUnsyncedIds() {
+            try { localStorage.setItem(UNSYNCED_STORAGE_KEY, JSON.stringify(Array.from(unsyncedIds))); } catch (e) {}
+        }
+
+        function loadUnsyncedIds() {
+            try {
+                const raw = localStorage.getItem(UNSYNCED_STORAGE_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) { return []; }
+        }
+
+        function saveLocalBackup() {
+            try {
+                const cleanList = beneficiaries.map(b => {
+                    promotePhotoCoordsToProfile(b);
+                    return {
+                        id: b.id, village: b.village, name: b.name, mobile: b.mobile,
+                        work: b.work, status: b.status, lat: b.lat, long: b.long,
+                        photos: (b.photos || []).map(p => ({ id: p.id, url: p.url || "", lat: p.lat || "", long: p.long || "" })),
+                        createdAt: b.createdAt, updatedAt: b.updatedAt || b.createdAt
+                    };
+                });
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cleanList));
+                saveUnsyncedIds();
+            } catch (e) {}
+        }
+
+        function loadLocalBackup() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr.map(normalizeBeneficiary) : [];
+            } catch (e) { return []; }
+        }
+
+        function updateSyncIndicator(failed = false, pendingCount = 0) {
+            const badge = document.getElementById('syncBadge');
+            const text = document.getElementById('syncBadgeText');
+            firebaseSyncFailed = failed;
+
+            if (failed) {
+                badge.classList.add('error');
+                text.textContent = pendingCount > 0 ? `ભૂલ! (${pendingCount})` : "ભૂલ!";
+            } else if (pendingCount > 0) {
+                badge.classList.remove('error');
+                text.textContent = `સિંક (${pendingCount})`;
+            } else {
+                badge.classList.remove('error');
+                text.textContent = "રિફ્રેશ";
+            }
+        }
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        window.onload = () => {
+            initTheme();
+            populateVillageDropdowns();
+            loadUnsyncedIds().forEach(id => unsyncedIds.add(id));
+
+            const localData = loadLocalBackup();
+            if (localData.length > 0) {
+                beneficiaries = localData;
+                renderList();
+                renderReport();
+            }
+
+            loadDataFromFirebase(false);
+
+            if (retryTimer) clearInterval(retryTimer);
+            retryTimer = setInterval(() => {
+                if (unsyncedIds.size > 0) syncUnsyncedToFirebase();
+            }, 8000);
+
+            window.addEventListener('online', () => {
+                if (unsyncedIds.size > 0) syncUnsyncedToFirebase();
+            });
+
+            window.addEventListener('scroll', () => {
+                const btn = document.getElementById('scrollTopBtn');
+                if (window.scrollY > 300) btn.classList.add('show');
+                else btn.classList.remove('show');
+            });
+
+            window.addEventListener('beforeunload', (e) => {
+                if (uploadQueue.length > 0 || isProcessingQueue || isFormDetectionRunning) {
+                    e.preventDefault();
+                    e.returnValue = "ફોટા અપલોડ ચાલુ છે, શું તમે ખરેખર પેજ રિફ્રેશ કરવા માંગો છો?";
+                    return e.returnValue;
+                }
+            });
+        };
+
+        function populateVillageDropdowns() {
+            const addSelect = document.getElementById('villageSelect');
+            const filterSelect = document.getElementById('filterVillage');
+
+            VILLAGES.forEach(v => {
+                const opt1 = document.createElement('option');
+                opt1.value = v; opt1.textContent = v;
+                addSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = v; opt2.textContent = v;
+                filterSelect.appendChild(opt2);
+            });
+        }
+
+        function showLoader(text = "પ્રોસેસ ચાલુ છે...") {
+            document.getElementById('loaderText').textContent = text;
+            document.getElementById('loaderOverlay').classList.add('active');
+        }
+
+        function hideLoader() {
+            document.getElementById('loaderOverlay').classList.remove('active');
+        }
+
+        async function handleSyncBadgeClick() {
+            if (unsyncedIds.size > 0) {
+                showLoader("બાકી રહેલો ડેટા Firebase માં સેવ થઈ રહ્યો છે...");
+                await syncUnsyncedToFirebase();
+                hideLoader();
+                if (!firebaseSyncFailed && unsyncedIds.size === 0) {
+                    showToast("બધો ડેટા Firebase માં સેવ થઈ ગયો!", "success");
+                    return;
+                }
+            }
+            await loadDataFromFirebase(true);
+        }
+
+        // ==========================================
+        // FILTER, SORT & REPORT UI CONTROLS
+        // ==========================================
+        function setQuickStatus(status) {
+            document.getElementById('filterStatus').value = status;
+            document.getElementById('chipAll').classList.toggle('active', status === '');
+            document.getElementById('chipPending').classList.toggle('active', status === 'પેન્ડિંગ');
+            document.getElementById('chipCompleted').classList.toggle('active', status === 'પૂર્ણ');
+            renderList();
+        }
+
+        function onSearchInput() {
+            const val = document.getElementById('searchInput').value;
+            document.getElementById('clearSearchBtn').style.display = val ? 'block' : 'none';
+            renderList();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').style.display = 'none';
+            renderList();
+        }
+
+        function resetAllFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').style.display = 'none';
+            document.getElementById('filterVillage').value = '';
+            document.getElementById('filterWork').value = '';
+            document.getElementById('sortOrder').value = 'newest';
+            setQuickStatus('');
+        }
+
+        function toggleReportPanel() {
+            document.getElementById('reportSection').classList.toggle('open');
+        }
+
+        function switchReportTab(tab) {
+            const isWork = tab === 'work';
+            document.getElementById('tabWorkBtn').classList.toggle('active', isWork);
+            document.getElementById('tabVillageBtn').classList.toggle('active', !isWork);
+            document.getElementById('workReportContent').style.display = isWork ? 'block' : 'none';
+            document.getElementById('villageReportContent').style.display = isWork ? 'none' : 'block';
+        }
+
+        function getFilteredBeneficiaries() {
+            const search = document.getElementById('searchInput').value.toLowerCase().trim();
+            const fVillage = document.getElementById('filterVillage').value;
+            const fWork = document.getElementById('filterWork').value;
+            const fStatus = document.getElementById('filterStatus').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            const filtered = beneficiaries.filter(b => {
+                const matchSearch = !search || b.name.toLowerCase().includes(search) || b.mobile.includes(search) || b.village.toLowerCase().includes(search);
+                const matchVillage = !fVillage || b.village === fVillage;
+                const matchWork = !fWork || b.work === fWork;
+                const matchStatus = !fStatus || b.status === fStatus;
+                return matchSearch && matchVillage && matchWork && matchStatus;
+            });
+
+            if (sortOrder === 'oldest') {
+                filtered.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            } else if (sortOrder === 'name') {
+                filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'gu'));
+            } else {
+                filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            }
+            return filtered;
+        }
+
+        // ==========================================
+        // EXPORT TO CSV (EXCEL) & PRINT A4 REPORT
+        // ==========================================
+        function exportToCSV() {
+            const list = getFilteredBeneficiaries();
+            if (!list.length) {
+                showToast("એક્સપોર્ટ કરવા માટે કોઈ ડેટા નથી!", "warning");
+                return;
+            }
+            const headers = ["ક્રમ", "નામ", "ગામ", "મોબાઈલ", "કામ", "સ્થિતિ", "Latitude", "Longitude", "ફોટાની સંખ્યા", "તારીખ"];
+            const rows = list.map((b, idx) => {
+                const coords = getBeneficiaryProfileLatLong(b);
+                const photoCount = (b.photos || []).filter(p => p.url || p.id).length;
+                const dateStr = b.createdAt ? new Date(b.createdAt).toLocaleDateString('gu-IN') : '';
+                return [
+                    idx + 1,
+                    `"${(b.name || '').replace(/"/g, '""')}"`,
+                    `"${(b.village || '').replace(/"/g, '""')}"`,
+                    `"${(b.mobile || '').replace(/"/g, '""')}"`,
+                    `"${(b.work || '').replace(/"/g, '""')}"`,
+                    `"${(b.status || '').replace(/"/g, '""')}"`,
+                    coords ? coords.lat : "-",
+                    coords ? coords.long : "-",
+                    photoCount,
+                    `"${dateStr}"`
+                ].join(",");
+            });
+
+            const csvContent = "\uFEFF" + headers.join(",") + "\n" + rows.join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `VBGRAMG_Vichhiya_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Excel (CSV) ફાઈલ ડાઉનલોડ થઈ!", "success");
+        }
+
+        function printReport() {
+            const list = getFilteredBeneficiaries();
+            if (!list.length) {
+                showToast("પ્રિન્ટ કરવા માટે કોઈ ડેટા નથી!", "warning");
+                return;
+            }
+            const printArea = document.getElementById('printReportArea');
+            const comp = list.filter(b => b.status === 'પૂર્ણ').length;
+            const pend = list.length - comp;
+
+            printArea.innerHTML = `
+                <h2>VB-G RAM G | વિંછીયા તાલુકા - લાભાર્થી યાદી</h2>
+                <p>તારીખ: ${new Date().toLocaleDateString('gu-IN')} | કુલ અરજી: ${list.length} | પૂર્ણ: ${comp} | પેન્ડિંગ: ${pend}</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ક્રમ</th>
+                            <th>લાભાર્થીનું નામ</th>
+                            <th>ગામ</th>
+                            <th>મોબાઈલ</th>
+                            <th>કામ</th>
+                            <th>સ્થિતિ</th>
+                            <th>Lat / Long</th>
+                            <th>ફોટા</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${list.map((b, i) => {
+                            const c = getBeneficiaryProfileLatLong(b);
+                            const pCount = (b.photos || []).filter(p => p.url || p.id).length;
+                            return `
+                                <tr>
+                                    <td>${i + 1}</td>
+                                    <td>${escapeHtml(b.name)}</td>
+                                    <td>${escapeHtml(b.village)}</td>
+                                    <td>${escapeHtml(b.mobile)}</td>
+                                    <td>${escapeHtml(b.work)}</td>
+                                    <td>${escapeHtml(b.status)}</td>
+                                    <td>${c ? `${c.lat}, ${c.long}` : '-'}</td>
+                                    <td>${pCount}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+            window.print();
+        }
+
+        // ==========================================
+        // FIREBASE REALTIME DATABASE
+        // ==========================================
+        async function loadDataFromFirebase(showAlert = false) {
+            if (showAlert) showLoader("Firebase થી ડેટા લોડ થઈ રહ્યો છે...");
+            try {
+                const res = await fetch(FIREBASE_URL + "?t=" + Date.now());
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+
+                const localList = loadLocalBackup();
+                const serverList = data ? Object.values(data).map(normalizeBeneficiary) : [];
+                const mergedMap = new Map();
+
+                localList.forEach(item => mergedMap.set(item.id, item));
+
+                serverList.forEach(serverItem => {
+                    const localItem = mergedMap.get(serverItem.id);
+                    if (!localItem) {
+                        mergedMap.set(serverItem.id, serverItem);
+                    } else {
+                        const photoMap = new Map();
+                        (serverItem.photos || []).forEach(p => { if (p.url) photoMap.set(p.url, p); });
+                        (localItem.photos || []).forEach(p => {
+                            if (p.url) {
+                                const existing = photoMap.get(p.url);
+                                if (existing) {
+                                    if (hasValidCoords(p.lat, p.long) && !hasValidCoords(existing.lat, existing.long)) {
+                                        existing.lat = p.lat; existing.long = p.long;
+                                    }
+                                } else {
+                                    photoMap.set(p.url, p);
+                                }
+                            } else if (p.lat || p.long) {
+                                photoMap.set(p.id || Math.random().toString(), p);
+                            }
+                        });
+
+                        const mergedPhotos = Array.from(photoMap.values());
+                        const newer = (serverItem.updatedAt || 0) >= (localItem.updatedAt || 0) ? serverItem : localItem;
+
+                        let bestLat = "-", bestLong = "-";
+                        if (hasValidCoords(newer.lat, newer.long)) { bestLat = newer.lat; bestLong = newer.long; }
+                        else if (hasValidCoords(localItem.lat, localItem.long)) { bestLat = localItem.lat; bestLong = localItem.long; }
+                        else if (hasValidCoords(serverItem.lat, serverItem.long)) { bestLat = serverItem.lat; bestLong = serverItem.long; }
+                        else {
+                            for (const mp of mergedPhotos) {
+                                if (hasValidCoords(mp.lat, mp.long)) { bestLat = mp.lat; bestLong = mp.long; break; }
+                            }
+                        }
+
+                        mergedMap.set(serverItem.id, { ...newer, lat: bestLat, long: bestLong, photos: mergedPhotos });
+
+                        if ((localItem.updatedAt || 0) > (serverItem.updatedAt || 0) || mergedPhotos.length > (serverItem.photos || []).length) {
+                            unsyncedIds.add(serverItem.id);
+                        }
+                    }
+                });
+
+                beneficiaries.forEach(localActive => {
+                    if (activeBeneficiaryUploads[localActive.id] > 0 && !mergedMap.has(localActive.id)) {
+                        mergedMap.set(localActive.id, localActive);
+                    }
+                });
+
+                beneficiaries = Array.from(mergedMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                saveLocalBackup();
+                renderList();
+                renderReport();
+
+                if (unsyncedIds.size > 0) syncUnsyncedToFirebase();
+
+                firebaseSyncFailed = false;
+                updateSyncIndicator(false, unsyncedIds.size);
+
+                if (showAlert) {
+                    showToast(uploadQueue.length > 0 ? "ડેટા રિફ્રેશ થયો! અપલોડ ચાલુ છે." : "ડેટા સફળતાપૂર્વક રિફ્રેશ થયો!", "success");
+                }
+            } catch (err) {
+                console.error("Firebase Load Error:", err);
+                if (beneficiaries.length === 0) {
+                    beneficiaries = loadLocalBackup();
+                    renderList();
+                    renderReport();
+                }
+                firebaseSyncFailed = true;
+                updateSyncIndicator(true, unsyncedIds.size);
+                if (showAlert) showToast("Firebase થી ડેટા લોડ કરવામાં ભૂલ આવી!", "error");
+            } finally {
+                hideLoader();
+            }
+        }
+
+        function saveToFirebase(item) {
+            if (!item) return Promise.resolve(true);
+            promotePhotoCoordsToProfile(item);
+            item.updatedAt = Date.now();
+            unsyncedIds.add(item.id);
+            saveLocalBackup();
+            updateSyncIndicator(firebaseSyncFailed, unsyncedIds.size);
+
+            const payload = {
+                id: item.id, village: item.village, name: item.name, mobile: item.mobile,
+                work: item.work, status: item.status, lat: item.lat || "-", long: item.long || "-",
+                photos: (item.photos || []).filter(p => p.url || p.lat || p.long).map(p => ({
+                    id: p.id, url: p.url || "", lat: p.lat || "", long: p.long || ""
+                })),
+                createdAt: item.createdAt || Date.now(), updatedAt: item.updatedAt
+            };
+
+            const performSave = async () => {
+                try {
+                    const url = `${FIREBASE_BASE_URL}/${encodeURIComponent(item.id)}.json`;
+                    const res = await fetch(url, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    unsyncedIds.delete(item.id);
+                    saveUnsyncedIds();
+                    firebaseSyncFailed = false;
+                    updateSyncIndicator(false, unsyncedIds.size);
+                    return true;
+                } catch (err) {
+                    firebaseSyncFailed = true;
+                    updateSyncIndicator(true, unsyncedIds.size);
+                    throw err;
+                }
+            };
+
+            const currentTask = saveChain.then(performSave, performSave);
+            saveChain = currentTask.catch(() => {});
+            return currentTask;
+        }
+
+        async function syncUnsyncedToFirebase() {
+            if (isSyncingUnsynced || unsyncedIds.size === 0) return;
+            isSyncingUnsynced = true;
+            try {
+                for (const id of Array.from(unsyncedIds)) {
+                    const b = beneficiaries.find(x => x.id === id);
+                    if (b) {
+                        try { await saveToFirebase(b); } catch (e) { break; }
+                    } else {
+                        unsyncedIds.delete(id);
+                    }
+                }
+            } finally {
+                isSyncingUnsynced = false;
+                saveUnsyncedIds();
+                updateSyncIndicator(firebaseSyncFailed && unsyncedIds.size > 0, unsyncedIds.size);
+            }
+        }
+
+        async function deleteFromFirebase(id) {
+            const url = `${FIREBASE_BASE_URL}/${encodeURIComponent(id)}.json`;
+            const res = await fetch(url, { method: 'DELETE' });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            unsyncedIds.delete(id);
+            saveUnsyncedIds();
+        }
+
+        // ==========================================
+        // LAT-LONG DETECTION (EXIFR + OCR)
+        // ==========================================
+        function parseLatLongFromText(rawText) {
+            if (!rawText) return null;
+            let text = rawText
+                .replace(/(\d),(\d)/g, '$1.$2')
+                .replace(/L0ng/gi, 'Long').replace(/Lonq/gi, 'Long')
+                .replace(/La1/gi, 'Lat').replace(/Lal/gi, 'Lat');
+
+            const pat1 = /L[a4][t1l]\s*[:=\-]?\s*(\d{1,2}\.\d{3,})\s*[°º*"'oO]?\s*L[o0]n[gq9]?\s*[:=\-]?\s*(\d{1,3}\.\d{3,})/i;
+            let m = text.match(pat1);
+            if (m) return { lat: parseFloat(m[1]).toFixed(6), lng: parseFloat(m[2]).toFixed(6) };
+
+            const latM = text.match(/L[a4][t1l](?:itude)?\s*[:=\-]?\s*(\d{1,2}\.\d{3,})/i);
+            const lngM = text.match(/L[o0]n[gq9](?:itude)?\s*[:=\-]?\s*(\d{1,3}\.\d{3,})/i);
+            if (latM && lngM) return { lat: parseFloat(latM[1]).toFixed(6), lng: parseFloat(lngM[1]).toFixed(6) };
+
+            const decRegex = /(\d{2}\.\d{4,})[^\d]{0,25}(\d{2}\.\d{4,})/g;
+            let pair;
+            while ((pair = decRegex.exec(text)) !== null) {
+                const a = parseFloat(pair[1]), b = parseFloat(pair[2]);
+                if (a >= 18 && a <= 26 && b >= 68 && b <= 76) return { lat: a.toFixed(6), lng: b.toFixed(6) };
+                if (b >= 18 && b <= 26 && a >= 68 && a <= 76) return { lat: b.toFixed(6), lng: a.toFixed(6) };
+            }
+            return null;
+        }
+
+        async function detectLatLongFromEXIF(file) {
+            if (window.exifr) {
+                try {
+                    const gps = await Promise.race([
+                        window.exifr.gps(file),
+                        new Promise(res => setTimeout(() => res(null), 1500))
+                    ]);
+                    if (gps && typeof gps.latitude === 'number' && typeof gps.longitude === 'number') {
+                        return { lat: gps.latitude.toFixed(6), lng: gps.longitude.toFixed(6) };
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        async function getOcrWorker() {
+            if (ocrWorker) return ocrWorker;
+            ocrWorker = await Tesseract.createWorker('eng', 1, {
+                workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
+                corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0',
+                langPath: 'https://tessdata.projectnaptha.com/4.0.0'
+            });
+            return ocrWorker;
+        }
+
+        function createEnhancedCrop(img, x1, x2, y1, y2) {
+            const W = img.naturalWidth, H = img.naturalHeight;
+            const sx = Math.floor(W * x1), sy = Math.floor(H * y1);
+            const sw = Math.floor(W * (x2 - x1)), sh = Math.floor(H * (y2 - y1));
+            const scale = 1100 / sw;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.floor(sw * scale);
+            canvas.height = Math.floor(sh * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], g = d[i+1], b = d[i+2];
+                const lum = 0.299*r + 0.587*g + 0.114*b;
+                const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                const val = ((lum > 140 && sat < 70) || lum > 190) ? 0 : 255;
+                d[i] = d[i+1] = d[i+2] = val;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return canvas;
+        }
+
+        async function detectLatLongFromOCR(fileOrBlob) {
+            try {
+                const imgUrl = URL.createObjectURL(fileOrBlob);
+                const img = new Image();
+                img.src = imgUrl;
+                await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });
+                const worker = await getOcrWorker();
+
+                const res1 = await worker.recognize(createEnhancedCrop(img, 0.28, 0.98, 0.74, 0.92));
+                let coords = parseLatLongFromText(res1?.data?.text || "");
+                if (!coords) {
+                    const res2 = await worker.recognize(createEnhancedCrop(img, 0.28, 0.98, 0.66, 0.96));
+                    coords = parseLatLongFromText(res2?.data?.text || "");
+                }
+                URL.revokeObjectURL(imgUrl);
+                return coords;
+            } catch (err) { return null; }
+        }
+
+        async function detectLatLongFromSingleFile(file) {
+            let coords = await detectLatLongFromEXIF(file);
+            if (!coords) coords = await detectLatLongFromOCR(file);
+            return coords;
+        }
+
+        // ==========================================
+        // FORM DETECTION QUEUE
+        // ==========================================
+        function onManualLatLongInput() {
+            isManualLatLong = true;
+            const lat = document.getElementById('latInput').value.trim();
+            const long = document.getElementById('longInput').value.trim();
+            const statusEl = document.getElementById('ocrStatus');
+            if (lat && long) {
+                statusEl.className = "ocr-status found";
+                statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> પ્રોફાઈલ Lat-Long સેટ છે: ${lat}, ${long}`;
+            }
+        }
+
+        function enqueueFormDetectionForNewPhotos() { processFormDetectionQueue(); }
+
+        async function processFormDetectionQueue() {
+            if (isFormDetectionRunning) return;
+            isFormDetectionRunning = true;
+            const latInput = document.getElementById('latInput');
+            const longInput = document.getElementById('longInput');
+            const statusEl = document.getElementById('ocrStatus');
+
+            while (true) {
+                const photoItem = currentFormPhotos.find(p => p.detectState === 'pending');
+                if (!photoItem) break;
+
+                photoItem.detectState = 'searching';
+                renderFormPhotoPreviews();
+
+                if (!isManualLatLong && !latInput.value.trim()) {
+                    statusEl.className = "ocr-status searching";
+                    statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ફોટાઓમાંથી Lat-Long ઓટો શોધાઈ રહ્યું છે...`;
+                }
+
+                const coords = await detectLatLongFromSingleFile(photoItem.file);
+                if (coords) {
+                    photoItem.lat = coords.lat;
+                    photoItem.long = coords.lng;
+                    photoItem.detectState = 'found';
+
+                    if (!isManualLatLong && (!latInput.value.trim() || !longInput.value.trim())) {
+                        latInput.value = coords.lat;
+                        longInput.value = coords.lng;
+                        statusEl.className = "ocr-status found";
+                        statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Lat-Long મળી ગયું: ${coords.lat}, ${coords.lng}`;
+                    }
+
+                    if (photoItem.targetBeneficiaryId) {
+                        const targetB = beneficiaries.find(b => b.id === photoItem.targetBeneficiaryId);
+                        if (targetB) {
+                            if (!hasValidCoords(targetB.lat, targetB.long)) {
+                                targetB.lat = coords.lat; targetB.long = coords.lng;
+                            }
+                            if (!targetB.photos) targetB.photos = [];
+                            let tp = targetB.photos.find(ph => ph.id === photoItem.targetPhotoId);
+                            if (!tp) targetB.photos.push({ id: photoItem.targetPhotoId, url: "", lat: coords.lat, long: coords.lng });
+                            else { tp.lat = coords.lat; tp.long = coords.lng; }
+                            saveLocalBackup();
+                            saveToFirebase(targetB).catch(console.error);
+                            renderList();
+                            if (currentDetailId === targetB.id) renderDetailModalBody(targetB);
+                        }
+                    }
+                } else {
+                    photoItem.lat = ""; photoItem.long = ""; photoItem.detectState = 'none';
+                }
+                renderFormPhotoPreviews();
+            }
+
+            if (!latInput.value.trim() || !longInput.value.trim()) {
+                if (!currentFormPhotos.some(p => p.detectState === 'found') && currentFormPhotos.length > 0) {
+                    statusEl.className = "ocr-status notfound";
+                    statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> સાદા ફોટા છે. જો Lat-Long જોઈએ તો બીજો GPS ફોટો ઉમેરો કે જાતે લખો.`;
+                }
+            }
+            isFormDetectionRunning = false;
+            if (currentFormPhotos.some(p => p.detectState === 'pending')) processFormDetectionQueue();
+        }
+
+        // ==========================================
+        // IMGBB BACKGROUND UPLOAD
+        // ==========================================
+        function resizeImageIfNeeded(file) {
+            return new Promise((resolve) => {
+                if (file.size <= 1.2 * 1024 * 1024) return resolve(file);
+                const imgUrl = URL.createObjectURL(file);
+                const img = new Image();
+                img.src = imgUrl;
+                img.onload = () => {
+                    const MAX_DIM = 2200;
+                    let W = img.naturalWidth, H = img.naturalHeight;
+                    if (W <= MAX_DIM && H <= MAX_DIM) { URL.revokeObjectURL(imgUrl); return resolve(file); }
+                    if (W > H) { H = Math.round(H * (MAX_DIM / W)); W = MAX_DIM; }
+                    else { W = Math.round(W * (MAX_DIM / H)); H = MAX_DIM; }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = W; canvas.height = H;
+                    canvas.getContext('2d').drawImage(img, 0, 0, W, H);
+                    URL.revokeObjectURL(imgUrl);
+                    canvas.toBlob(blob => resolve(blob || file), 'image/jpeg', 0.9);
+                };
+                img.onerror = () => { URL.revokeObjectURL(imgUrl); resolve(file); };
+            });
+        }
+
+        function uploadFileToImgBBWithProgress(file, onProgress) {
+            return new Promise(async (resolve, reject) => {
+                try {
+                    const processedFile = await resizeImageIfNeeded(file);
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, true);
+                    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+                    xhr.onload = () => {
+                        try {
+                            const json = JSON.parse(xhr.responseText);
+                            if (json.success && json.data?.url) resolve(json.data.url);
+                            else reject(new Error(json.error?.message || "ImgBB Error"));
+                        } catch (err) { reject(err); }
+                    };
+                    xhr.onerror = () => reject(new Error("Network Error"));
+                    const fd = new FormData();
+                    fd.append('image', processedFile);
+                    xhr.send(fd);
+                } catch (e) { reject(e); }
+            });
+        }
+
+        function enqueueBackgroundUpload(beneficiaryId, photoObj, file) {
+            if (hideWidgetTimer) { clearTimeout(hideWidgetTimer); hideWidgetTimer = null; }
+            uploadQueue.push({ beneficiaryId, photoObj, file, status: 'waiting', progress: 0 });
+            activeBeneficiaryUploads[beneficiaryId] = (activeBeneficiaryUploads[beneficiaryId] || 0) + 1;
+            batchTotal++;
+            updateUploadWidget();
+            if (!isProcessingQueue) processUploadQueue();
+        }
+
+        async function processUploadQueue() {
+            if (isProcessingQueue) return;
+            isProcessingQueue = true;
+
+            while (uploadQueue.length > 0) {
+                const task = uploadQueue[0];
+                currentFileProgress = 0;
+                updateUploadWidget();
+                try {
+                    const url = await uploadFileToImgBBWithProgress(task.file, ratio => {
+                        currentFileProgress = ratio * 0.9;
+                        updateUploadWidget();
+                    });
+                    currentFileProgress = 1;
+                    task.photoObj.url = url;
+                    const b = beneficiaries.find(x => x.id === task.beneficiaryId);
+                    if (b) {
+                        if (!b.photos) b.photos = [];
+                        const existing = b.photos.find(p => p.id === task.photoObj.id);
+                        if (existing) {
+                            existing.url = url;
+                            if (hasValidCoords(task.photoObj.lat, task.photoObj.long) && !hasValidCoords(existing.lat, existing.long)) {
+                                existing.lat = task.photoObj.lat; existing.long = task.photoObj.long;
+                            }
+                        } else b.photos.push(task.photoObj);
+                        promotePhotoCoordsToProfile(b);
+                        await saveToFirebase(b).catch(() => {});
+                    }
+                } catch (err) {
+                    showToast("એક ફોટો અપલોડ થવામાં ભૂલ આવી", "error");
+                } finally {
+                    if (activeBeneficiaryUploads[task.beneficiaryId]) {
+                        activeBeneficiaryUploads[task.beneficiaryId]--;
+                        if (activeBeneficiaryUploads[task.beneficiaryId] <= 0) delete activeBeneficiaryUploads[task.beneficiaryId];
+                    }
+                    uploadQueue.shift();
+                    batchDone++;
+                    currentFileProgress = 0;
+                    renderList();
+                    if (currentDetailId) {
+                        const cur = beneficiaries.find(x => x.id === currentDetailId);
+                        if (cur) renderDetailModalBody(cur);
+                    }
+                    updateUploadWidget();
+                }
+            }
+            isProcessingQueue = false;
+            updateUploadWidget(true);
+        }
+
+        function updateUploadWidget(finishedAll = false) {
+            const widget = document.getElementById('uploadWidget');
+            const title = document.getElementById('uploadWidgetTitle');
+            const percentEl = document.getElementById('uploadWidgetPercent');
+            const fillEl = document.getElementById('uploadProgressFill');
+            const countEl = document.getElementById('uploadWidgetCount');
+            const queueEl = document.getElementById('uploadWidgetQueue');
+
+            if (finishedAll && batchTotal > 0) {
+                widget.classList.add('active', 'done');
+                fillEl.style.width = "100%"; percentEl.textContent = "100%";
+                title.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--success);"></i> અપલોડ પૂર્ણ!`;
+                countEl.textContent = `${batchDone} / ${batchTotal} ફોટા પૂર્ણ`;
+                queueEl.textContent = `તૈયાર`;
+                hideWidgetTimer = setTimeout(() => {
+                    if (uploadQueue.length === 0) {
+                        widget.classList.remove('active');
+                        batchTotal = 0; batchDone = 0; currentFileProgress = 0;
+                    }
+                }, 4000);
+                return;
+            }
+            if (batchTotal > 0 && uploadQueue.length > 0) {
+                widget.classList.add('active'); widget.classList.remove('done');
+                const pct = Math.min(99, Math.max(2, Math.round(((batchDone + currentFileProgress) / batchTotal) * 100)));
+                fillEl.style.width = pct + "%"; percentEl.textContent = pct + "%";
+                title.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> ફોટા અપલોડ ચાલુ...`;
+                countEl.textContent = `${batchDone} / ${batchTotal} ફોટા`;
+                queueEl.textContent = `બેકગ્રાઉન્ડ`;
+            }
+        }
+
+        // ==========================================
+        // ADD FORM LOGIC
+        // ==========================================
+        function openAddModal() {
+            document.getElementById('beneficiaryForm').reset();
+            document.getElementById('editId').value = "";
+            document.getElementById('formModalTitle').textContent = "નવો લાભાર્થી ઉમેરો";
+            const statusEl = document.getElementById('ocrStatus');
+            statusEl.className = "ocr-status"; statusEl.innerHTML = "";
+            currentFormPhotos = []; isManualLatLong = false;
+            renderFormPhotoPreviews();
+            document.getElementById('formModal').classList.add('active');
+        }
+
+        function closeFormModal() {
+            document.getElementById('formModal').classList.remove('active');
+        }
+
+        function handlePhotoSelect(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+            files.forEach(file => {
+                currentFormPhotos.push({
+                    tempId: "TMP_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
+                    file, previewUrl: URL.createObjectURL(file),
+                    lat: "", long: "", detectState: "pending",
+                    targetBeneficiaryId: null, targetPhotoId: null
+                });
+            });
+            renderFormPhotoPreviews();
+            event.target.value = "";
+            enqueueFormDetectionForNewPhotos();
+        }
+
+        function renderFormPhotoPreviews() {
+            const grid = document.getElementById('photoPreviewGrid');
+            grid.innerHTML = "";
+            const formLat = document.getElementById('latInput').value.trim();
+            const formLong = document.getElementById('longInput').value.trim();
+
+            currentFormPhotos.forEach((p, idx) => {
+                let badgeClass = "photo-gps-badge", badgeText = "⏳ ચેક થશે...";
+                if (p.detectState === 'searching') { badgeClass += " searching"; badgeText = "🔍 Lat-Long..."; }
+                else if (p.detectState === 'found') { badgeClass += " found"; badgeText = `📍 ${p.lat}, ${p.long}`; }
+                else if (p.detectState === 'none') {
+                    badgeClass += (formLat && formLong) ? " found" : " none";
+                    badgeText = (formLat && formLong) ? "📌 પ્રોફાઈલ GPS" : "📌 સાદો ફોટો";
+                }
+                const div = document.createElement('div');
+                div.className = 'photo-item';
+                div.innerHTML = `
+                    <img src="${p.previewUrl}" alt="photo">
+                    <button type="button" class="remove-photo" onclick="removeFormPhoto(${idx})">&times;</button>
+                    <div class="${badgeClass}">${badgeText}</div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function removeFormPhoto(idx) {
+            if (currentFormPhotos[idx]?.previewUrl) URL.revokeObjectURL(currentFormPhotos[idx].previewUrl);
+            currentFormPhotos.splice(idx, 1);
+            renderFormPhotoPreviews();
+        }
+
+        async function saveBeneficiary(e) {
+            e.preventDefault();
+            const village = document.getElementById('villageSelect').value;
+            const name = document.getElementById('nameInput').value.trim();
+            const mobile = document.getElementById('mobileInput').value.trim();
+            const work = document.getElementById('workSelect').value;
+            const status = document.getElementById('statusSelect').value;
+            const lat = document.getElementById('latInput').value.trim();
+            const long = document.getElementById('longInput').value.trim();
+
+            const newItem = {
+                id: "BEN_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+                village, name, mobile, work, status,
+                lat: hasValidCoords(lat, long) ? lat : "-",
+                long: hasValidCoords(lat, long) ? long : "-",
+                photos: [], createdAt: Date.now(), updatedAt: Date.now()
+            };
+
+            const photoTasks = [];
+            currentFormPhotos.forEach(p => {
+                const photoObj = {
+                    id: "PH_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
+                    url: "",
+                    lat: hasValidCoords(p.lat, p.long) ? p.lat : "",
+                    long: hasValidCoords(p.lat, p.long) ? p.long : ""
+                };
+                newItem.photos.push(photoObj);
+                if (hasValidCoords(photoObj.lat, photoObj.long) && !hasValidCoords(newItem.lat, newItem.long)) {
+                    newItem.lat = photoObj.lat; newItem.long = photoObj.long;
+                }
+                p.targetBeneficiaryId = newItem.id; p.targetPhotoId = photoObj.id;
+                photoTasks.push({ photoObj, file: p.file });
+            });
+
+            beneficiaries.unshift(newItem);
+            saveLocalBackup();
+            closeFormModal();
+            renderList();
+            renderReport();
+            showToast("લાભાર્થી સફળતાપૂર્વક સેવ થયા!", "success");
+
+            try { await saveToFirebase(newItem); } catch (err) {}
+            photoTasks.forEach(t => enqueueBackgroundUpload(newItem.id, t.photoObj, t.file));
+        }
+
+        // ==========================================
+        // LIST & REPORT RENDERING
+        // ==========================================
+        function renderList() {
+            const filtered = getFilteredBeneficiaries();
+            const search = document.getElementById('searchInput').value.trim();
+            const fVillage = document.getElementById('filterVillage').value;
+            const fWork = document.getElementById('filterWork').value;
+            const fStatus = document.getElementById('filterStatus').value;
+
+            document.getElementById('showingCountText').textContent = `કુલ ${filtered.length} અરજી દેખાય છે`;
+            document.getElementById('resetFilterBtn').style.display = (search || fVillage || fWork || fStatus) ? 'inline-flex' : 'none';
+
+            const listEl = document.getElementById('beneficiaryList');
+            if (!filtered.length) {
+                listEl.innerHTML = `<div class="empty-state"><i class="fa-regular fa-folder-open" style="font-size:28px; margin-bottom:8px; display:block;"></i>કોઈ લાભાર્થી મળ્યો નથી.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(b => {
+                const isCompleted = b.status === "પૂર્ણ";
+                const uploadingCount = activeBeneficiaryUploads[b.id] || 0;
+                const uploadingBadge = uploadingCount > 0
+                    ? `<span class="uploading-tag"><i class="fa-solid fa-spinner fa-spin"></i> ${uploadingCount} અપલોડ...</span>`
+                    : '';
+                const photoCount = (b.photos || []).filter(p => p.url || p.id).length;
+                const profileCoords = getBeneficiaryProfileLatLong(b);
+
+                return `
+                    <div class="card ${isCompleted ? 'completed' : ''}">
+                        <div class="card-top">
+                            <div>
+                                <div class="beneficiary-name" onclick="openDetailModal('${b.id}')">
+                                    ${escapeHtml(b.name)}
+                                </div>
+                                <div class="badges-row">
+                                    <span class="village-badge"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(b.village)}</span>
+                                    <span class="work-tag">${escapeHtml(b.work)}</span>
+                                    <span class="photo-pill"><i class="fa-solid fa-images"></i> ${photoCount}</span>
+                                    ${uploadingBadge}
+                                </div>
+                            </div>
+                            <select class="status-select" onchange="changeStatus('${b.id}', this.value)" style="background:${isCompleted ? 'var(--success-soft)' : 'var(--warning-soft)'}; color:${isCompleted ? 'var(--success)' : '#b45309'};">
+                                <option value="પેન્ડિંગ" ${!isCompleted ? 'selected' : ''}>પેન્ડિંગ</option>
+                                <option value="પૂર્ણ" ${isCompleted ? 'selected' : ''}>પૂર્ણ</option>
+                            </select>
+                        </div>
+
+                        <div class="card-info">
+                            <span><i class="fa-solid fa-phone"></i> ${escapeHtml(b.mobile)}</span>
+                            ${profileCoords ? `
+                                <a href="https://maps.google.com/?q=${profileCoords.lat},${profileCoords.long}" target="_blank">
+                                    <i class="fa-solid fa-map-location-dot"></i> મેપ (${profileCoords.lat}, ${profileCoords.long})
+                                </a>
+                            ` : ''}
+                        </div>
+
+                        <div class="card-actions">
+                            <a href="tel:${b.mobile}" class="btn btn-call btn-sm">
+                                <i class="fa-solid fa-phone"></i> કૉલ
+                            </a>
+                            <a href="https://wa.me/91${b.mobile}?text=${encodeURIComponent('નમસ્તે ' + b.name + ', VB-G RAM G (' + b.work + ') અરજી અંગે માહિતી માટે સંપર્ક કરું છું.')}" target="_blank" class="btn btn-whatsapp btn-sm">
+                                <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                            </a>
+                            <button class="btn btn-primary btn-sm" onclick="openDetailModal('${b.id}')">
+                                <i class="fa-solid fa-eye"></i> વિગતો
+                            </button>
+                            <button class="btn btn-outline btn-sm" onclick="deleteBeneficiary('${b.id}')" style="color:var(--danger); margin-left:auto;">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderReport() {
+            const total = beneficiaries.length;
+            const completed = beneficiaries.filter(b => b.status === "પૂર્ણ").length;
+            const pending = total - completed;
+            const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statCompleted').textContent = completed;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('progressPercentText').textContent = `${pct}% પૂર્ણ (${completed}/${total})`;
+            document.getElementById('overallProgressBar').style.width = `${pct}%`;
+
+            const works = ["ઘાસ ચારો", "આવાસ", "કૂવો"];
+            document.getElementById('workReportContent').innerHTML = works.map(w => {
+                const wList = beneficiaries.filter(b => b.work === w);
+                const wComp = wList.filter(b => b.status === "પૂર્ણ").length;
+                const wPend = wList.length - wComp;
+                return `
+                    <div class="report-row">
+                        <span><strong>${w}</strong></span>
+                        <span>કુલ: <strong>${wList.length}</strong> | <span style="color:var(--success);">${wComp} પૂર્ણ</span> | <span style="color:#d97706;">${wPend} પેન્ડિંગ</span></span>
+                    </div>
+                `;
+            }).join('');
+
+            const villageMap = {};
+            beneficiaries.forEach(b => {
+                if (!villageMap[b.village]) villageMap[b.village] = { total: 0, comp: 0, pend: 0 };
+                villageMap[b.village].total++;
+                if (b.status === 'પૂર્ણ') villageMap[b.village].comp++;
+                else villageMap[b.village].pend++;
+            });
+            const vEntries = Object.entries(villageMap).sort((a, b) => b[1].total - a[1].total);
+            document.getElementById('villageReportContent').innerHTML = vEntries.length
+                ? vEntries.map(([v, s]) => `
+                    <div class="report-row">
+                        <span><strong>${escapeHtml(v)}</strong></span>
+                        <span>કુલ: <strong>${s.total}</strong> | <span style="color:var(--success);">${s.comp}</span> / <span style="color:#d97706;">${s.pend}</span></span>
+                    </div>
+                `).join('')
+                : '<div style="font-size:12px; color:var(--text-muted); text-align:center;">કોઈ ડેટા નથી</div>';
+        }
+
+        async function changeStatus(id, newStatus) {
+            const item = beneficiaries.find(b => b.id === id);
+            if (!item) return;
+            item.status = newStatus;
+            saveLocalBackup();
+            renderList();
+            renderReport();
+            if (currentDetailId === id) openDetailModal(id);
+            showToast(`સ્થિતિ બદલાઈ: ${newStatus}`, 'success');
+            try { await saveToFirebase(item); } catch (e) {}
+        }
+
+        async function deleteBeneficiary(id) {
+            if (!confirm("શું તમે ખરેખર આ લાભાર્થીની અરજી ડિલીટ કરવા માંગો છો?")) return;
+            showLoader("ડિલીટ થઈ રહ્યું છે...");
+            try {
+                beneficiaries = beneficiaries.filter(b => b.id !== id);
+                unsyncedIds.delete(id);
+                saveLocalBackup();
+                closeDetailModal();
+                renderList();
+                renderReport();
+                await deleteFromFirebase(id);
+                showToast("લાભાર્થી ડિલીટ થયા!", "info");
+            } catch (e) {
+                showToast("લોકલ ડિલીટ થયું (સિંક બાકી)", "warning");
+            } finally {
+                hideLoader();
+            }
+        }
+
+        // ==========================================
+        // DETAILS POPUP, EDIT & PHOTO DELETE
+        // ==========================================
+        function openDetailModal(id) {
+            const b = beneficiaries.find(x => x.id === id);
+            if (!b) return;
+            currentDetailId = id;
+            if (promotePhotoCoordsToProfile(b)) {
+                saveLocalBackup();
+                saveToFirebase(b).catch(() => {});
+            }
+            document.getElementById('detailModalTitle').textContent = b.name + " - વિગતો";
+            renderDetailModalBody(b);
+            document.getElementById('detailModal').classList.add('active');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+            currentDetailId = null;
+        }
+
+        function renderDetailModalBody(b) {
+            const body = document.getElementById('detailModalBody');
+            const photos = (b.photos || []).filter(p => p.url);
+            const uploadingCount = activeBeneficiaryUploads[b.id] || 0;
+            const profileCoords = getBeneficiaryProfileLatLong(b);
+            const defaultLat = profileCoords ? profileCoords.lat : '-';
+            const defaultLong = profileCoords ? profileCoords.long : '-';
+
+            body.innerHTML = `
+                <div class="detail-section">
+                    <div class="detail-row"><span class="detail-label">નામ:</span><span class="detail-val">${escapeHtml(b.name)}</span></div>
+                    <div class="detail-row"><span class="detail-label">ગામ:</span><span class="detail-val">${escapeHtml(b.village)}</span></div>
+                    <div class="detail-row"><span class="detail-label">મોબાઈલ:</span><span class="detail-val">${escapeHtml(b.mobile)}</span></div>
+                    <div class="detail-row"><span class="detail-label">કામ:</span><span class="detail-val">${escapeHtml(b.work)}</span></div>
+                    <div class="detail-row"><span class="detail-label">સ્થિતિ:</span><span class="detail-val">${escapeHtml(b.status)}</span></div>
+                    <div class="detail-row">
+                        <span class="detail-label">Lat / Long:</span>
+                        <span class="detail-val" style="color:var(--primary);">
+                            ${escapeHtml(defaultLat)}, ${escapeHtml(defaultLong)}
+                            ${profileCoords ? `<button class="btn btn-outline btn-sm" style="padding:2px 6px; margin-left:4px;" onclick="copyCoords('${defaultLat}','${defaultLong}')"><i class="fa-regular fa-copy"></i></button>` : ''}
+                        </span>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:12px; display:flex; gap:6px; flex-wrap:wrap;">
+                    <a href="tel:${b.mobile}" class="btn btn-call btn-sm"><i class="fa-solid fa-phone"></i> કૉલ</a>
+                    <a href="https://wa.me/91${b.mobile}?text=${encodeURIComponent('નમસ્તે ' + b.name + ', VB-G RAM G (' + b.work + ') અરજી અંગે માહિતી માટે સંપર્ક કરું છું.')}" target="_blank" class="btn btn-whatsapp btn-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+                    ${profileCoords ? `<a href="https://maps.google.com/?q=${defaultLat},${defaultLong}" target="_blank" class="btn btn-outline btn-sm"><i class="fa-solid fa-map-location-dot" style="color:var(--danger);"></i> મેપ ખોલો</a>` : ''}
+                    <button class="btn btn-warning btn-sm" onclick="toggleFullEdit('${b.id}')"><i class="fa-solid fa-pen"></i> સુધારો</button>
+                </div>
+
+                <div id="fullEditBox_${b.id}" style="display:none; background:var(--surface-alt); border:1px solid var(--border); padding:10px; border-radius:10px; margin-bottom:12px;">
+                    <div class="form-group">
+                        <label class="form-label">નામ</label>
+                        <input type="text" id="edit_name_${b.id}" class="form-control" value="${escapeHtml(b.name)}">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">મોબાઈલ</label>
+                            <input type="text" id="edit_mob_${b.id}" class="form-control" value="${escapeHtml(b.mobile)}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">ગામ</label>
+                            <select id="edit_vil_${b.id}" class="form-control">
+                                ${VILLAGES.map(v => `<option value="${v}" ${v === b.village ? 'selected' : ''}>${v}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Latitude</label>
+                            <input type="text" id="edit_lat_${b.id}" class="form-control" value="${escapeHtml(defaultLat !== '-' ? defaultLat : '')}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Longitude</label>
+                            <input type="text" id="edit_long_${b.id}" class="form-control" value="${escapeHtml(defaultLong !== '-' ? defaultLong : '')}">
+                        </div>
+                    </div>
+                    <button class="btn btn-success btn-sm" onclick="saveQuickEdit('${b.id}')" style="width:100%; padding:9px;">
+                        <i class="fa-solid fa-check"></i> સુધારો સેવ કરો
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-solid fa-plus-circle" style="color:var(--success);"></i> વધારાના ફોટા ઉમેરો</label>
+                    <div class="upload-box" onclick="document.getElementById('extraPhotoInput').click()">
+                        <i class="fa-solid fa-camera"></i>
+                        અહીં ક્લિક કરીને વધારાના ફોટા પસંદ કરો
+                    </div>
+                    <input type="file" id="extraPhotoInput" accept="image/*" multiple style="display:none;" onchange="handleExtraPhotoSelect(event, '${b.id}')">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-solid fa-images"></i> અપલોડ થયેલા ફોટા (વોટરમાર્ક ડાઉનલોડ માટે ફોટા પર ક્લિક કરો)</label>
+                    ${uploadingCount > 0 ? `<div class="ocr-status searching" style="margin-bottom:8px;"><i class="fa-solid fa-spinner fa-spin"></i> હજી ${uploadingCount} ફોટા બેકગ્રાઉન્ડમાં અપલોડ થઈ રહ્યા છે...</div>` : ''}
+                    <div class="gallery-grid">
+                        ${photos.length ? photos.map((p, i) => {
+                            const eff = resolveLatLongForDownload(b, p);
+                            return `
+                                <div class="gallery-card" onclick="downloadWatermarkedPhoto('${b.id}', '${p.id}')">
+                                    <button type="button" class="del-single-photo" title="ફોટો ડિલીટ કરો" onclick="event.stopPropagation(); deleteSinglePhoto('${b.id}', '${p.id}')">&times;</button>
+                                    <img src="${p.url}" alt="Photo ${i+1}">
+                                    <div class="${eff.isOwn ? 'photo-specific-tag' : 'photo-default-tag'}">
+                                        ${eff.isOwn ? 'આ ફોટાનું GPS' : (eff.lat !== '-' ? 'પ્રોફાઈલ GPS' : 'સાદો ફોટો')}
+                                    </div>
+                                    <div class="dl-hint">
+                                        <i class="fa-solid fa-download"></i> ડાઉનલોડ<br>
+                                        📍 ${eff.lat}, ${eff.long}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') : (uploadingCount === 0 ? '<div class="empty-state" style="grid-column:1/-1;">કોઈ ફોટા નથી</div>' : '')}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function deleteSinglePhoto(beneficiaryId, photoId) {
+            if (!confirm("શું તમે આ ફોટો ડિલીટ કરવા માંગો છો?")) return;
+            const b = beneficiaries.find(x => x.id === beneficiaryId);
+            if (!b) return;
+            b.photos = (b.photos || []).filter(p => p.id !== photoId);
+            saveLocalBackup();
+            renderDetailModalBody(b);
+            renderList();
+            showToast("ફોટો ડિલીટ થયો", "info");
+            try { await saveToFirebase(b); } catch (e) {}
+        }
+
+        function toggleFullEdit(id) {
+            const box = document.getElementById(`fullEditBox_${id}`);
+            if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function saveQuickEdit(id) {
+            const b = beneficiaries.find(x => x.id === id);
+            if (!b) return;
+            b.name = document.getElementById(`edit_name_${id}`).value.trim();
+            b.mobile = document.getElementById(`edit_mob_${id}`).value.trim();
+            b.village = document.getElementById(`edit_vil_${id}`).value;
+            const newLat = document.getElementById(`edit_lat_${id}`).value.trim();
+            const newLong = document.getElementById(`edit_long_${id}`).value.trim();
+            b.lat = hasValidCoords(newLat, newLong) ? newLat : "-";
+            b.long = hasValidCoords(newLat, newLong) ? newLong : "-";
+
+            saveLocalBackup();
+            renderList();
+            renderReport();
+            openDetailModal(id);
+            showToast("વિગતો અપડેટ થઈ!", "success");
+            try { await saveToFirebase(b); } catch (e) {}
+        }
+
+        function handleExtraPhotoSelect(event, id) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+            event.target.value = "";
+            const b = beneficiaries.find(x => x.id === id);
+            if (!b) return;
+
+            files.forEach(file => {
+                const photoObj = { id: "PH_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6), url: "", lat: "", long: "" };
+                if (!b.photos) b.photos = [];
+                b.photos.push(photoObj);
+                enqueueBackgroundUpload(id, photoObj, file);
+
+                const ocrTask = (async () => {
+                    const coords = await detectLatLongFromSingleFile(file);
+                    if (coords) {
+                        photoObj.lat = coords.lat; photoObj.long = coords.lng;
+                        if (!hasValidCoords(b.lat, b.long)) { b.lat = coords.lat; b.long = coords.lng; }
+                        const bp = (b.photos || []).find(x => x.id === photoObj.id);
+                        if (bp) { bp.lat = coords.lat; bp.long = coords.lng; }
+                        saveLocalBackup();
+                        renderList();
+                        if (currentDetailId === id) renderDetailModalBody(b);
+                        try { await saveToFirebase(b); } catch (e) {}
+                    }
+                })();
+                beneficiaryOcrPromises[id] = ocrTask;
+                ocrTask.finally(() => {
+                    if (beneficiaryOcrPromises[id] === ocrTask) delete beneficiaryOcrPromises[id];
+                    if (currentDetailId === id) renderDetailModalBody(b);
+                });
+            });
+        }
+
+        // ==========================================
+        // HIGH QUALITY WATERMARK PHOTO DOWNLOAD
+        // ==========================================
+        async function downloadWatermarkedPhoto(beneficiaryId, photoId) {
+            const b = beneficiaries.find(x => x.id === beneficiaryId);
+            if (!b) return;
+            const photoObj = (b.photos || []).find(p => p.id === photoId && p.url);
+            if (!photoObj) { showToast("ફોટો મળ્યો નથી!", "error"); return; }
+
+            if (beneficiaryOcrPromises[beneficiaryId]) {
+                showLoader("Lat-Long ચેક થવાની રાહ જોવાય છે...");
+                try { await beneficiaryOcrPromises[beneficiaryId]; } catch (e) {}
+            }
+
+            showLoader("વોટરમાર્ક સાથે ફોટો ડાઉનલોડ થઈ રહ્યો છે...");
+            try {
+                if (document.fonts?.ready) await document.fonts.ready;
+                const response = await fetch(photoObj.url);
+                const blob = await response.blob();
+                const objectUrl = URL.createObjectURL(blob);
+                const img = new Image();
+                img.src = objectUrl;
+                await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });
+
+                let effective = resolveLatLongForDownload(b, photoObj);
+                if (effective.lat === '-' || effective.long === '-') {
+                    showLoader("ફોટામાંથી Lat-Long ફરી ચેક થઈ રહ્યું છે...");
+                    let coords = null;
+                    try {
+                        coords = await detectLatLongFromSingleFile(new File([blob], "download_check.jpg", { type: blob.type || "image/jpeg" }));
+                    } catch (e) { coords = await detectLatLongFromOCR(blob); }
+                    if (coords) {
+                        photoObj.lat = coords.lat; photoObj.long = coords.lng;
+                        if (!hasValidCoords(b.lat, b.long)) { b.lat = coords.lat; b.long = coords.lng; }
+                        effective = { lat: coords.lat, long: coords.lng, isOwn: true };
+                        saveLocalBackup();
+                        saveToFirebase(b).catch(() => {});
+                    }
+                }
+
+                const useLat = effective.lat, useLong = effective.long;
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const W = img.naturalWidth, H = img.naturalHeight;
+                canvas.width = W; canvas.height = H;
+                ctx.drawImage(img, 0, 0, W, H);
+
+                const baseDim = Math.min(W, H * 1.15);
+                const fontSize = Math.max(20, Math.round(baseDim * 0.038));
+                const lineHeight = Math.round(fontSize * 1.48);
+                const padding = Math.round(fontSize * 0.75);
+                const bannerHeight = lineHeight * 3 + padding * 2;
+
+                ctx.fillStyle = "rgba(0, 0, 0, 0.82)";
+                ctx.fillRect(0, H - bannerHeight, W, bannerHeight);
+                ctx.fillStyle = "#2563eb";
+                ctx.fillRect(0, H - bannerHeight, W, Math.max(5, Math.round(fontSize * 0.25)));
+                ctx.textBaseline = "top";
+
+                const line1 = `લાભાર્થી: ${b.name}  |  ગામ: ${b.village}  |  મોબાઈલ: ${b.mobile}`;
+                const line2 = `Lat: ${useLat}  |  Long: ${useLong}  |  કામ: ${b.work}`;
+                const line3 = `VB-G RAM G વિંછીયા તાલુકા  |  સ્થિતિ: ${b.status}  |  તારીખ: ${new Date().toLocaleDateString('gu-IN')}`;
+                const maxWidth = W - padding * 2;
+
+                const fitFont = (text, weight) => {
+                    let fs = fontSize;
+                    ctx.font = `${weight} ${fs}px 'Noto Sans Gujarati', Arial, sans-serif`;
+                    while (ctx.measureText(text).width > maxWidth && fs > 12) {
+                        fs -= 1;
+                        ctx.font = `${weight} ${fs}px 'Noto Sans Gujarati', Arial, sans-serif`;
+                    }
+                };
+
+                let currentY = H - bannerHeight + padding + Math.round(fontSize * 0.15);
+                ctx.fillStyle = "#ffffff"; fitFont(line1, "bold"); ctx.fillText(line1, padding, currentY); currentY += lineHeight;
+                ctx.fillStyle = "#fef08a"; fitFont(line2, "bold"); ctx.fillText(line2, padding, currentY); currentY += lineHeight;
+                ctx.fillStyle = "#bfdbfe"; fitFont(line3, "normal"); ctx.fillText(line3, padding, currentY);
+
+                canvas.toBlob(outBlob => {
+                    const dlUrl = URL.createObjectURL(outBlob);
+                    const a = document.createElement('a');
+                    a.href = dlUrl;
+                    a.download = `${b.name.replace(/\s+/g, '_')}_${b.village}_${useLat !== '-' ? useLat : 'NoGPS'}.jpg`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(dlUrl);
+                    URL.revokeObjectURL(objectUrl);
+                    hideLoader();
+                    showToast("વોટરમાર્ક ફોટો ડાઉનલોડ થયો!", "success");
+                }, 'image/jpeg', 0.95);
+            } catch (err) {
+                hideLoader();
+                showToast("ફોટો ડાઉનલોડ કરવામાં ભૂલ આવી!", "error");
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return "";
+            return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
